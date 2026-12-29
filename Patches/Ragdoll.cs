@@ -216,10 +216,7 @@ internal class LootItemIsRigidBodyDonePrefixPatch : ModulePatch
     [PatchPrefix]
     private static bool Prefix(LootItem __instance, ref bool __result)
     {
-        if (__instance.RigidBody.IsSleeping())
-            __result = true;
-
-        __result = __instance._currentPhysicsTime >= 15f;
+        __result = __instance.RigidBody.IsSleeping() || __instance._currentPhysicsTime >= 15f;
 
         return false;
     }

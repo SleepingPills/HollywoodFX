@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.IO;
-using System.Reflection;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
@@ -20,16 +19,12 @@ namespace HollywoodFX;
 
 [BepInPlugin("com.janky.hollywoodfx", "Janky-HollywoodFX", HollywoodFXVersion)]
 [BepInDependency("com.sptushonka.core")]
-// Loaded first when present, so the compatibility check in Load() sees it regardless of the plugin order
-[BepInDependency(VisceralCombatGuid, BepInDependency.DependencyFlags.SoftDependency)]
 [SuppressMessage("ReSharper", "HeapView.ObjectAllocation.Evident")]
 [SuppressMessage("ReSharper", "MemberCanBePrivate.Global")]
 public class Plugin : BasePlugin
 {
     public const string MajorMinorVersion = "3.0";
     public const string HollywoodFXVersion = $"{MajorMinorVersion}.0";
-
-    private const string VisceralCombatGuid = "com.servph.VisceralCombat";
 
     internal static ManualLogSource LogSource;
 
@@ -102,7 +97,6 @@ public class Plugin : BasePlugin
     private static ConfigEntry<bool> _peenEnabled;
 
     private static ConfigEntry<bool> _loggingEnabled;
-    public static ConfigEntry<int> DebugIdx;
 
     private static MichelinManPatch _michelinManPatch;
     private static bool _ragdollPatchesEnabled;
@@ -118,26 +112,7 @@ public class Plugin : BasePlugin
 
         _michelinManPatch = new MichelinManPatch();
 
-        var visceralCombatDetected = IL2CPPChainloader.Instance.Plugins.ContainsKey(VisceralCombatGuid);
-
-        var assemblyDirectory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-
-        if (assemblyDirectory != null)
-        {
-            var path = Path.Combine(assemblyDirectory, "bypass_compat_check");
-
-            if (File.Exists(path))
-            {
-                visceralCombatDetected = false;
-            }
-        }
-
-        if (visceralCombatDetected)
-        {
-            LogSource.LogInfo("Visceral Combat detected, disabling ragdolls");
-        }
-
-        SetupConfig(visceralCombatDetected);
+        SetupConfig();
 
         // Versioning
         var key = new ConfigDefinition("99. Internal", "ConfigVersion");
@@ -156,7 +131,7 @@ public class Plugin : BasePlugin
             File.WriteAllText(Config.ConfigFilePath, "");
             Config.Reload();
 
-            SetupConfig(visceralCombatDetected);
+            SetupConfig();
         
             LogSource.LogInfo($"Configuration reset for version {MajorMinorVersion}.");
         }
@@ -178,14 +153,14 @@ public class Plugin : BasePlugin
 
         new EffectsAwakePrefixPatch().Enable();
         new EffectsAwakePostfixPatch().Enable();
-        new EffectsEmitPatch().Enable();
+        new EffectsCommutatorPlayHitEffectPrefixPatch().Enable();
         new TextureDecalsPainterVisCheckPatch().Enable();
         new AmmoPoolObjectAutoDestroyPostfixPatch().Enable();
         new AmmoPoolObjectAutoDestroyUnderbarrelPostfixPatch().Enable();
         new AmmoPoolObjectAutoDestroyJamPatch().Enable();
         new AmmoPoolObjectAutoDestroyMisfirePatch().Enable();
 
-        if (MiscShellPhysicsEnabled.Value && !visceralCombatDetected)
+        if (MiscShellPhysicsEnabled.Value)
             new ShellOnBouncePrefixPatch().Enable();
 
         if (MuzzleEffectsEnabled.Value)
@@ -199,7 +174,7 @@ public class Plugin : BasePlugin
         new EffectsWipeDefaultExplosionSystemsPatch().Enable();
         new EffectsEmitGrenadePatch().Enable();
 
-        if (RagdollEnabled.Value && !visceralCombatDetected)
+        if (RagdollEnabled.Value)
         {
             if (RagdollCinematicEnabled.Value)
                 new PlayerPoolObjectRoleModelPostfixPatch().Enable();
@@ -219,7 +194,7 @@ public class Plugin : BasePlugin
             _ragdollPatchesEnabled = true;
         }
 
-        if (GoreEnabled.Value && !visceralCombatDetected)
+        if (GoreEnabled.Value)
         {
             new PlayerOnDeadPostfixPatch().Enable();
         }
@@ -269,7 +244,7 @@ public class Plugin : BasePlugin
         }
     }
 
-    private void SetupConfig(bool visceralCombatDetected)
+    private void SetupConfig()
     {
         const string general = "00. General";
         const string impacts = "01. Impact Effects";
@@ -279,7 +254,7 @@ public class Plugin : BasePlugin
         const string goreEmission = "05. Gore Emission (RESTART)";
         const string goreSize = "06. Gore Size";
         const string goreDecals = "07. Gore Decals";
-        const string ragdoll = "08. Ragdoll Effects (DISABLED BY VISCERAL COMBAT)";
+        const string ragdoll = "08. Ragdoll Effects";
         const string misc = "09. Miscellaneous Flotsam";
         const string gfx = "10. Graphics";
         const string whimsy = "11. Whimsy";
@@ -541,36 +516,35 @@ public class Plugin : BasePlugin
         /*
          * Ragdolls
          */
-        bool[] ragdollAcceptableValues = visceralCombatDetected ? [false] : [false, true];
-        RagdollEnabled = Config.Bind(ragdoll, "Enable Ragdoll Effects (RESTART)", !visceralCombatDetected, new ConfigDescription(
+        RagdollEnabled = Config.Bind(ragdoll, "Enable Ragdoll Effects (RESTART)", true, new ConfigDescription(
             "Toggles whether ragdoll effects will be enabled.",
-            new AcceptableValueList<bool>(ragdollAcceptableValues),
-            new ConfigurationManagerAttributes { Order = 4, ReadOnly = visceralCombatDetected }
+            null,
+            new ConfigurationManagerAttributes { Order = 4 }
         ));
 
         RagdollCinematicEnabled = Config.Bind(ragdoll, "Enable Cinematic Ragdolls (RESTART)", true, new ConfigDescription(
             "Adjusts the skeletal and joint characteristics of ragdolls for a more Cinematic (TM) experience.",
-            new AcceptableValueList<bool>(ragdollAcceptableValues),
-            new ConfigurationManagerAttributes { Order = 3, ReadOnly = visceralCombatDetected }
+            null,
+            new ConfigurationManagerAttributes { Order = 3 }
         ));
 
         RagdollDropWeaponEnabled = Config.Bind(ragdoll, "Drop Weapon on Death (RESTART)", true, new ConfigDescription(
             "Toggles the enemies dropping their weapon on death.",
-            new AcceptableValueList<bool>(ragdollAcceptableValues),
-            new ConfigurationManagerAttributes { Order = 2, ReadOnly = visceralCombatDetected }
+            null,
+            new ConfigurationManagerAttributes { Order = 2 }
         ));
 
         RagdollForceMultiplier = Config.Bind(ragdoll, "Ragdoll Force Multiplier", 1f, new ConfigDescription(
             "Multiplies the force that is applied to ragdolls when enemies die.",
             new AcceptableValueRange<float>(0f, 100f),
-            new ConfigurationManagerAttributes { Order = 1, ReadOnly = visceralCombatDetected }
+            new ConfigurationManagerAttributes { Order = 1 }
         ));
 
         /*
          * Misc
          */
         MiscDecalsEnabled = Config.Bind(misc, "Enable Decal Limit Adjustment (RESTART)", true, new ConfigDescription(
-            "Toggles whether to override the built-in decal limits. If you have this enabled in Visceral Combat, you can disable it here.",
+            "Toggles whether to override the built-in decal limits.",
             null,
             new ConfigurationManagerAttributes { Order = 11 }
         ));
@@ -656,15 +630,6 @@ public class Plugin : BasePlugin
         ));
         _peenEnabled.SettingChanged += (_, _) => ErrorPlayerFeedback("Made you look!");
 
-        /*
-         * Deboog
-         */
-        DebugIdx = Config.Bind(debug, "Debug Index", 0, new ConfigDescription(
-            "",
-            new AcceptableValueRange<int>(0, 10),
-            new ConfigurationManagerAttributes { Order = 2 }
-        ));
-
         BindDebugLogging();
     }
 
@@ -696,6 +661,8 @@ public class Plugin : BasePlugin
 
         if (_ragdollPatchesEnabled)
             settings.CorpseEnergyToSleep = -1;
+
+        ImpactStatic.DecalShift = settings.DECAL_SHIFT;
     }
 
     public static void UpdateShellPhysics()

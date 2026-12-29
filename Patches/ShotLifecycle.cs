@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 using EFT;
 using EFT.Ballistics;
+using EFT.CameraControl;
 using HollywoodFX.Gore;
 using HollywoodFX.Helpers;
 using SPTushonka.Reflection.Patching;
@@ -60,28 +61,53 @@ public class ShotDelegateWrapperPatch : ModulePatch
     }
 }
 
-public class EffectsEmitPatch : ModulePatch
+/*
+ * SPT5: Effects.Emit is inlined into the knife hit methods, so we hook its only other caller instead. PlayHitEffect works out the material,
+ * position and visibility itself before it calls Emit, the prefix has to derive them in the same way.
+ */
+public class EffectsCommutatorPlayHitEffectPrefixPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
-        // Need to disambiguate the correct emit method
-        // SPT5: SPT0002 is expected here, the inlined copies are in PlayKnifeHitEffect and this patch ignores knife hits anyway
-        return typeof(Effects).GetMethod(nameof(Effects.Emit),
-        [
-            typeof(MaterialType), typeof(BallisticCollider), typeof(Vector3), typeof(Vector3), typeof(Vector3), typeof(float),
-            typeof(bool), typeof(bool), typeof(EPointOfView)
-        ]);
+        return typeof(EffectsCommutator).GetMethod(nameof(EffectsCommutator.PlayHitEffect));
     }
 
     [PatchPrefix]
     // ReSharper disable once InconsistentNaming
-    public static void Prefix(Effects __instance, MaterialType material, BallisticCollider hitCollider,
-        Vector3 position, Vector3 normal, Vector3 hitDirection, float volume, bool isKnife, bool isHitPointVisible, EPointOfView pov)
+    public static void Prefix(EffectsCommutator __instance, Shot info, PlayerHitInfo playerHitInfo)
     {
-        if (GameWorldAwakePrefixPatch.IsHideout || isKnife)
+        if (GameWorldAwakePrefixPatch.IsHideout)
             return;
 
-        ImpactStatic.Kinetics.Update(material, position, normal, isHitPointVisible);
-        HfxSingleton<ImpactController>.Instance.Emit(ImpactStatic.Kinetics);
+        var hitPoint = info.HitPoint;
+
+        // The game skips these hits as well. It only adds the hit point to the processed list after this prefix.
+        if (__instance.IsHitPointAlreadyProcessed(hitPoint))
+            return;
+
+        var hitCollider = info.HittedBallisticCollider;
+
+        if (hitCollider == null)
+            return;
+
+        // ShotDelegateWrapperPatch.OnShot already updated the bullet for this shot, the game calls PlayHitEffect from within the shot delegate.
+        // Don't update it again: it's wasteful, and Penetrated has to be the value from before the damage was applied.
+        var kinetics = ImpactStatic.Kinetics;
+
+        var material = playerHitInfo != null ? playerHitInfo.Material : hitCollider.TypeOfMaterial;
+        var normal = info.HitNormal;
+        var position = hitPoint + normal * ImpactStatic.DecalShift;
+        var isHitPointVisible = (kinetics.Bullet.IsLocalPlayerShot && info.FragmentIndex == 0) || IsInViewport(hitPoint);
+
+        kinetics.Update(material, position, normal, isHitPointVisible);
+        HfxSingleton<ImpactController>.Instance.Emit(kinetics);
+    }
+
+    // Same margins as the game
+    private static bool IsInViewport(Vector3 point)
+    {
+        var viewportPoint = CameraManager.Instance.Camera.WorldToViewportPoint(point);
+
+        return viewportPoint.z > 0f && viewportPoint.x > -0.01f && viewportPoint.x < 1.01f && viewportPoint.y > -0.01f && viewportPoint.y < 1.01f;
     }
 }

@@ -15,6 +15,7 @@ public class BulletKinetics
     public float SizeScale = 1f;
     public float ChanceScale = 1f;
     public bool Penetrated;
+    public bool IsLocalPlayerShot;
     public Shot Info;
     public Transform HitColliderRoot;
     
@@ -22,6 +23,7 @@ public class BulletKinetics
     {
         Impulse = 3.6f;
         Energy = 1620f;
+        IsLocalPlayerShot = false;
         HitColliderRoot = null;
 
         if (bulletInfo == null) return;
@@ -37,7 +39,8 @@ public class BulletKinetics
         var speed = bulletInfo.VelocityMagnitude;
 
         // Only apply this to the local player
-        if (bulletInfo.Player is { iPlayer.IsYourPlayer: true })
+        IsLocalPlayerShot = bulletInfo.Player is { iPlayer.IsYourPlayer: true };
+        if (IsLocalPlayerShot)
             speed *= Plugin.KineticsScaling.Value;
         
         Impulse = mass * speed;
