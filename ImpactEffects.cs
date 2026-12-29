@@ -1,0 +1,407 @@
+﻿using System;
+using System.Collections.Generic;
+using EFT.Ballistics;
+using EFT.InventoryLogic;
+using HollywoodFX.Particles;
+using Il2CppSystems.Effects;
+using UnityEngine;
+using Random = UnityEngine.Random;
+
+namespace System.Runtime.CompilerServices
+{
+    // ReSharper disable once UnusedType.Global
+    internal static class IsExternalInit;
+}
+
+namespace HollywoodFX
+{
+    /// <summary>
+    /// Verily, this is a spaghetti monster class. Refactor at some point once sanity levels have been restored.
+    /// </summary>
+    internal class ImpactEffects
+    {
+        private readonly List<EffectSystem>[] _mainImpacts;
+        private readonly TracerImpactEffects _tracerImpacts;
+
+        private readonly EffectSystem _extraFlashes;
+        private readonly float[] _extraFlashChances;
+
+        public ImpactEffects(Effects eftEffects, Dictionary<string, EffectBundle> mainEffects, GameObject tracerPrefab)
+        {
+            var tracerEffects = EffectBundle.LoadPrefab(eftEffects, tracerPrefab, false);
+
+            _mainImpacts = DefineMainEffects(mainEffects);
+            _tracerImpacts = new TracerImpactEffects(eftEffects, mainEffects, tracerEffects);
+
+            _extraFlashes = DefineExtraFlashes(tracerEffects);
+            _extraFlashChances = DefineExtraFlashChances();
+        }
+
+        public void Emit(ImpactKinetics kinetics)
+        {
+            var currentSystems = _mainImpacts[(int)kinetics.Material];
+
+            if (currentSystems == null)
+                return;
+
+            for (var i = 0; i < currentSystems.Count; i++)
+            {
+                var impactSystem = currentSystems[i];
+                impactSystem.Emit(kinetics, Plugin.EffectSize.Value);
+            }
+
+            if (Plugin.TracerImpactsEnabled.Value && kinetics.Bullet.Info.Ammo is Ammo { Tracer: true } ammo)
+                _tracerImpacts.Emit(kinetics, ammo);
+            else
+            {
+                var chance = _extraFlashChances[(int)kinetics.Material];
+
+                if (!(Random.Range(0f, 1f) < chance * kinetics.Bullet.ChanceScale))
+                    return;
+
+                _extraFlashes.Emit(kinetics, Plugin.EffectSize.Value);
+            }
+        }
+
+        private static EffectSystem DefineExtraFlashes(Dictionary<string, EffectBundle> tracerEffects)
+        {
+            Plugin.LogDebug("Defining extra flashes");
+            var sparksGeneric = tracerEffects["Sparks_Generic"];
+            var sparksHorRight = tracerEffects["Sparks_Hor_Right"];
+            var sparksHorLeft = tracerEffects["Sparks_Hor_Left"];
+
+            var sparksGroundComb = EffectBundle.Merge(tracerEffects["Sparks_Generic"], tracerEffects["Sparks_Wide"]);
+
+            return new EffectSystem(
+                directional:
+                [
+                    new DirectionalEffect(sparksHorRight, camDir: CamDir.Angled | CamDir.Right, worldDir: WorldDir.Horizontal),
+                    new DirectionalEffect(sparksHorLeft, camDir: CamDir.Angled | CamDir.Left, worldDir: WorldDir.Horizontal),
+                    new DirectionalEffect(sparksGroundComb, worldDir: WorldDir.Vertical | WorldDir.Up),
+                ],
+                generic: sparksGeneric,
+                forceGeneric: 0.33f,
+                useOffsetNormals: true
+            );
+        }
+
+        private static float[] DefineExtraFlashChances()
+        {
+            var chances = new float[Enum.GetNames(typeof(MaterialType)).Length];
+
+            chances[(int)MaterialType.Chainfence] = 0.15f;
+            chances[(int)MaterialType.Concrete] = 0.2f;
+            chances[(int)MaterialType.GarbageMetal] = 0.25f;
+            chances[(int)MaterialType.Glass] = 0.1f;
+            chances[(int)MaterialType.GlassShattered] = 0.1f;
+            chances[(int)MaterialType.Grate] = 0.2f;
+            chances[(int)MaterialType.Gravel] = 0.1f;
+            chances[(int)MaterialType.MetalThin] = 0.2f;
+            chances[(int)MaterialType.MetalThick] = 0.25f;
+            chances[(int)MaterialType.Pebbles] = 0.1f;
+            chances[(int)MaterialType.Stone] = 0.15f;
+            chances[(int)MaterialType.Tile] = 0.15f;
+            chances[(int)MaterialType.GenericHard] = 0.15f;
+            chances[(int)MaterialType.MetalNoDecal] = 0.25f;
+
+            return chances;
+        }
+
+        private static List<EffectSystem>[] DefineMainEffects(Dictionary<string, EffectBundle> effectMap)
+        {
+            Plugin.LogDebug("Constructing impact systems");
+
+            // Define major building blocks for systems
+            Plugin.LogDebug("Building frontal puffs");
+            var puffFront = effectMap["Puff_Front"];
+            var puffFrontDusty = effectMap["Puff_Front_Dusty"];
+            var puffFrontRock = EffectBundle.Merge(puffFront, puffFrontDusty);
+
+            Plugin.LogDebug("Building flash sparks");
+            var flashSparks = effectMap["Flash_Sparks"];
+
+            Plugin.LogDebug("Building generic puffs");
+            var puffGeneric = effectMap["Puff"];
+
+            Plugin.LogDebug("Building horizontal puffs");
+            var puffGenericHorRight = effectMap["Puff_Dusty_Hor_Right"];
+            var puffGenericHorLeft = effectMap["Puff_Dusty_Hor_Left"];
+
+            Plugin.LogDebug("Building dirt debris");
+            var debrisDirtVert = effectMap["Debris_Dirt_Vert"];
+
+            Plugin.LogDebug("Building mud debris");
+            var debrisMudVert = EffectBundle.Merge(debrisDirtVert, effectMap["Debris_Mud_Vert"]);
+
+            Plugin.LogDebug("Building rock debris");
+            var debrisRockVert = effectMap["Debris_Rock"];
+            
+            Plugin.LogDebug("Building rock debris");
+            var debrisRockHor = effectMap["Debris_Rock_Hor"];
+
+            Plugin.LogDebug("Building generic debris");
+            var debrisGeneric = effectMap["Debris_Generic"];
+
+            Plugin.LogDebug("Building dust spray");
+            var sprayDust = effectMap["Spray_Dust"];
+
+            Plugin.LogDebug("Building spark spray");
+            var spraySparksLight = EffectBundle.Merge(
+                effectMap["Spray_Sparks_Light"], effectMap["Spray_Dust"], effectMap["Spray_Dust"],
+                effectMap["Spray_Dust"], effectMap["Spray_Dust"]
+            );
+
+            var spraySparksMetal = EffectBundle.Merge(
+                effectMap["Spray_Sparks_Metal"], effectMap["Spray_Sparks_Metal"], effectMap["Spray_Sparks_Light"]
+            );
+
+            Plugin.LogDebug("Building misc stuff");
+            var bulletHoleSmoke = effectMap["Impact_Smoke"];
+
+            var fallingDust = effectMap["Falling_Dust"];
+
+            Plugin.LogDebug("Defining material specific impacts");
+            var softRockImpact = new List<EffectSystem>
+            {
+                // Main puff
+                new(
+                    directional:
+                    [
+                        new DirectionalEffect(puffGenericHorRight, camDir: CamDir.Angled | CamDir.Right, worldDir: WorldDir.Horizontal),
+                        new DirectionalEffect(puffGenericHorLeft, camDir: CamDir.Angled | CamDir.Left, worldDir: WorldDir.Horizontal),
+                    ],
+                    generic: puffGeneric,
+                    forceGeneric: 0.33f,
+                    useOffsetNormals: true
+                ),
+                // Various debris and splashes
+                new(
+                    directional:
+                    [
+                        new DirectionalEffect(puffFrontRock),
+                        new DirectionalEffect(sprayDust, chance: 1f, isChanceScaledByKinetics: true, pacing: 0.05f),
+                        new DirectionalEffect(debrisGeneric, chance: 0.25f, isChanceScaledByKinetics: true, pacing: 0.35f),
+                        new DirectionalEffect(debrisRockHor, chance: 0.85f, isChanceScaledByKinetics: true, pacing: 0.2f, worldDir: WorldDir.Horizontal),
+                        new DirectionalEffect(debrisRockVert, chance: 0.85f, isChanceScaledByKinetics: true, pacing: 0.2f, worldDir: WorldDir.Vertical),
+                        new DirectionalEffect(debrisDirtVert, worldDir: WorldDir.Vertical | WorldDir.Up),
+                        new DirectionalEffect(fallingDust, worldDir: WorldDir.Vertical | WorldDir.Down, chance: 0.2f, isChanceScaledByKinetics: true),
+                        new DirectionalEffect(bulletHoleSmoke, chance: 0.05f, isChanceScaledByKinetics: true),
+                    ]
+                )
+            };
+
+            var hardRockImpact = new List<EffectSystem>
+            {
+                // Main puff
+                new(
+                    directional:
+                    [
+                        new DirectionalEffect(puffGenericHorRight, camDir: CamDir.Angled | CamDir.Right, worldDir: WorldDir.Horizontal),
+                        new DirectionalEffect(puffGenericHorLeft, camDir: CamDir.Angled | CamDir.Left, worldDir: WorldDir.Horizontal),
+                    ],
+                    generic: puffGeneric,
+                    forceGeneric: 0.75f,
+                    useOffsetNormals: true
+                ),
+                // Various debris and splashes
+                new(
+                    directional:
+                    [
+                        new DirectionalEffect(puffFrontRock),
+                        new DirectionalEffect(spraySparksLight, chance: 1f, isChanceScaledByKinetics: true, pacing: 0.05f),
+                        new DirectionalEffect(debrisGeneric, chance: 0.4f, isChanceScaledByKinetics: true, pacing: 0.35f),
+                        new DirectionalEffect(debrisRockHor, chance: 1.0f, isChanceScaledByKinetics: true, pacing: 0.1f, worldDir: WorldDir.Horizontal),
+                        new DirectionalEffect(debrisRockVert, chance: 1.0f, isChanceScaledByKinetics: true, pacing: 0.1f, worldDir: WorldDir.Vertical),
+                        new DirectionalEffect(debrisDirtVert, worldDir: WorldDir.Vertical | WorldDir.Up),
+                        new DirectionalEffect(fallingDust, worldDir: WorldDir.Vertical | WorldDir.Down, chance: 0.1f, isChanceScaledByKinetics: true),
+                        new DirectionalEffect(bulletHoleSmoke, chance: 0.05f, isChanceScaledByKinetics: true),
+                    ]
+                )
+            };
+
+            var mudImpact = new List<EffectSystem>
+            {
+                // Main puff
+                new(
+                    directional:
+                    [
+                        new DirectionalEffect(puffGenericHorRight, camDir: CamDir.Angled | CamDir.Right, worldDir: WorldDir.Horizontal),
+                        new DirectionalEffect(puffGenericHorLeft, camDir: CamDir.Angled | CamDir.Left, worldDir: WorldDir.Horizontal),
+                    ],
+                    generic: puffGeneric,
+                    forceGeneric: 0.33f,
+                    useOffsetNormals: true
+                ),
+                // Various debris and splashes
+                new(
+                    directional:
+                    [
+                        new DirectionalEffect(puffFrontDusty),
+                        new DirectionalEffect(sprayDust, chance: 1f, isChanceScaledByKinetics: true, pacing: 0.05f),
+                        new DirectionalEffect(debrisGeneric, chance: 0.25f, isChanceScaledByKinetics: true, pacing: 0.25f),
+                        new DirectionalEffect(debrisMudVert, worldDir: WorldDir.Vertical | WorldDir.Up)
+                    ]
+                )
+            };
+
+            var grassImpact = new List<EffectSystem>
+            {
+                // Main puff
+                new(
+                    directional:
+                    [
+                        new DirectionalEffect(puffGenericHorRight, camDir: CamDir.Angled | CamDir.Right, worldDir: WorldDir.Horizontal),
+                        new DirectionalEffect(puffGenericHorLeft, camDir: CamDir.Angled | CamDir.Left, worldDir: WorldDir.Horizontal),
+                    ],
+                    generic: puffGeneric,
+                    forceGeneric: 0.33f,
+                    useOffsetNormals: true
+                ),
+                // Various debris and splashes
+                new(
+                    directional:
+                    [
+                        new DirectionalEffect(puffFrontDusty),
+                        new DirectionalEffect(sprayDust, chance: 0.75f, isChanceScaledByKinetics: true, pacing: 0.05f),
+                        new DirectionalEffect(effectMap["Debris_Grass"], chance: 0.5f, isChanceScaledByKinetics: true, pacing: 0.25f),
+                        new DirectionalEffect(debrisMudVert, worldDir: WorldDir.Vertical | WorldDir.Up),
+                    ]
+                )
+            };
+
+            var softGenericImpact = new List<EffectSystem>
+            {
+                // Main puff
+                new(
+                    directional:
+                    [
+                        new DirectionalEffect(puffGenericHorRight, camDir: CamDir.Angled | CamDir.Right, worldDir: WorldDir.Horizontal),
+                        new DirectionalEffect(puffGenericHorLeft, camDir: CamDir.Angled | CamDir.Left, worldDir: WorldDir.Horizontal),
+                    ],
+                    generic: puffGeneric,
+                    forceGeneric: 0.33f,
+                    useOffsetNormals: true
+                ),
+                new(
+                    directional:
+                    [
+                        new DirectionalEffect(puffFront),
+                        new DirectionalEffect(sprayDust, chance: 0.75f, isChanceScaledByKinetics: true, pacing: 0.05f),
+                        new DirectionalEffect(debrisGeneric, chance: 0.4f, isChanceScaledByKinetics: true, pacing: 0.35f),
+                    ]
+                )
+            };
+
+            var hardGenericImpact = new List<EffectSystem>
+            {
+                // Main puff
+                new(
+                    directional:
+                    [
+                        new DirectionalEffect(puffGenericHorRight, camDir: CamDir.Angled | CamDir.Right, worldDir: WorldDir.Horizontal),
+                        new DirectionalEffect(puffGenericHorLeft, camDir: CamDir.Angled | CamDir.Left, worldDir: WorldDir.Horizontal),
+                    ],
+                    generic: puffGeneric,
+                    forceGeneric: 0.33f,
+                    useOffsetNormals: true
+                ),
+                new(
+                    directional:
+                    [
+                        new DirectionalEffect(puffFront),
+                        new DirectionalEffect(spraySparksLight, chance: 0.75f, isChanceScaledByKinetics: true, pacing: 0.05f),
+                        new DirectionalEffect(debrisGeneric, chance: 0.4f, isChanceScaledByKinetics: true, pacing: 0.35f),
+                        new DirectionalEffect(bulletHoleSmoke, chance: 0.05f, isChanceScaledByKinetics: true)
+                    ]
+                )
+            };
+
+            var woodImpact = new List<EffectSystem>
+            {
+                // Main puff
+                new(
+                    directional:
+                    [
+                        new DirectionalEffect(puffGenericHorRight, camDir: CamDir.Angled | CamDir.Right, worldDir: WorldDir.Horizontal),
+                        new DirectionalEffect(puffGenericHorLeft, camDir: CamDir.Angled | CamDir.Left, worldDir: WorldDir.Horizontal),
+                    ],
+                    generic: puffGeneric,
+                    forceGeneric: 0.33f,
+                    useOffsetNormals: true
+                ),
+                new(
+                    directional:
+                    [
+                        new DirectionalEffect(puffFrontDusty),
+                        new DirectionalEffect(sprayDust, chance: 0.75f, isChanceScaledByKinetics: true, pacing: 0.05f),
+                        new DirectionalEffect(effectMap["Debris_Wood"], chance: 1f, isChanceScaledByKinetics: true, pacing: 0.3f),
+                        new DirectionalEffect(fallingDust, worldDir: WorldDir.Vertical | WorldDir.Down, chance: 0.15f,
+                            isChanceScaledByKinetics: true),
+                        new DirectionalEffect(bulletHoleSmoke, chance: 0.05f, isChanceScaledByKinetics: true)
+                    ]
+                )
+            };
+            var metalImpact = new List<EffectSystem>
+            {
+                // Main puff
+                new(
+                    directional: [],
+                    generic: puffGeneric,
+                    forceGeneric: 1.0f,
+                    useOffsetNormals: true
+                ),
+                new(
+                    directional:
+                    [
+                        new DirectionalEffect(puffFront),
+                        new DirectionalEffect(flashSparks),
+                        new DirectionalEffect(spraySparksMetal, chance: 0.8f, isChanceScaledByKinetics: true, pacing: 0.05f),
+                        new DirectionalEffect(bulletHoleSmoke, chance: 0.05f, isChanceScaledByKinetics: true)
+                    ]
+                )
+            };
+
+            var impactSystems = new List<EffectSystem>[Enum.GetNames(typeof(MaterialType)).Length];
+
+            // Assign impact systems to materials
+            impactSystems[(int)MaterialType.Asphalt] = softRockImpact;
+            impactSystems[(int)MaterialType.Cardboard] = softGenericImpact;
+            impactSystems[(int)MaterialType.Chainfence] = metalImpact;
+            impactSystems[(int)MaterialType.Concrete] = hardRockImpact;
+            impactSystems[(int)MaterialType.None] = hardRockImpact;
+            impactSystems[(int)MaterialType.Fabric] = softGenericImpact;
+            impactSystems[(int)MaterialType.GarbageMetal] = metalImpact;
+            impactSystems[(int)MaterialType.GarbagePaper] = softGenericImpact;
+            impactSystems[(int)MaterialType.GenericSoft] = softGenericImpact;
+            impactSystems[(int)MaterialType.Glass] = hardGenericImpact;
+            impactSystems[(int)MaterialType.GlassShattered] = hardGenericImpact;
+            impactSystems[(int)MaterialType.Grate] = metalImpact;
+            impactSystems[(int)MaterialType.GrassHigh] = grassImpact;
+            impactSystems[(int)MaterialType.GrassLow] = grassImpact;
+            impactSystems[(int)MaterialType.Gravel] = softRockImpact;
+            impactSystems[(int)MaterialType.MetalThin] = metalImpact;
+            impactSystems[(int)MaterialType.MetalThick] = metalImpact;
+            impactSystems[(int)MaterialType.Mud] = mudImpact;
+            impactSystems[(int)MaterialType.Pebbles] = softRockImpact;
+            impactSystems[(int)MaterialType.Plastic] = softGenericImpact;
+            impactSystems[(int)MaterialType.Stone] = hardRockImpact;
+            impactSystems[(int)MaterialType.Soil] = mudImpact;
+            impactSystems[(int)MaterialType.SoilForest] = mudImpact;
+            impactSystems[(int)MaterialType.Tile] = softRockImpact;
+            impactSystems[(int)MaterialType.WoodThick] = woodImpact;
+            impactSystems[(int)MaterialType.WoodThin] = woodImpact;
+            impactSystems[(int)MaterialType.Tyre] = softGenericImpact;
+            impactSystems[(int)MaterialType.Rubber] = softGenericImpact;
+            impactSystems[(int)MaterialType.GenericHard] = hardGenericImpact;
+            impactSystems[(int)MaterialType.MetalNoDecal] = metalImpact;
+            impactSystems[(int)MaterialType.None] = hardGenericImpact;
+            impactSystems[(int)MaterialType.BodyArmor] = null;
+            impactSystems[(int)MaterialType.Helmet] = null;
+            impactSystems[(int)MaterialType.GlassVisor] = null;
+            impactSystems[(int)MaterialType.Body] = null;
+            impactSystems[(int)MaterialType.HelmetRicochet] = null;
+            
+            return impactSystems;
+        }
+    }
+}
