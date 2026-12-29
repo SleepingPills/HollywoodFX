@@ -1,10 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
-using Comfort.Common;
 using EFT.Ballistics;
 using EFT.InventoryLogic;
 using HollywoodFX.Particles;
-using HollywoodFX.Render;
 using Systems.Effects;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -50,13 +48,6 @@ namespace HollywoodFX
             {
                 var impactSystem = currentSystems[i];
                 impactSystem.Emit(kinetics, Plugin.EffectSize.Value);
-            }
-
-            if (Plugin.SuppressionEnabled.Value && Singleton<PostProcessing>.Instance != null)
-            {
-                var duration = 1f * Plugin.SuppressionDuration.Value;
-                var distanceNorm = 3f * kinetics.Bullet.SizeScale * Plugin.SuppressionRange.Value;
-                Singleton<PostProcessing>.Instance.Concussion.Apply(kinetics.DistanceToImpact, duration, distanceNorm, 2f * duration);
             }
 
             if (Plugin.TracerImpactsEnabled.Value && kinetics.Bullet.Info.Ammo is Ammo { Tracer: true } ammo)

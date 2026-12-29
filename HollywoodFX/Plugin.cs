@@ -13,7 +13,6 @@ using HollywoodFX.Explosion;
 using HollywoodFX.Lighting;
 using HollywoodFX.Muzzle.Patches;
 using HollywoodFX.Patches;
-using HollywoodFX.Render;
 using UnityEngine;
 
 namespace HollywoodFX;
@@ -49,9 +48,6 @@ public class Plugin : BaseUnityPlugin
     public static ConfigEntry<bool> ScopeDofEnabled;
     public static ConfigEntry<float> ScopeDofIntensity;
     public static ConfigEntry<float> BattleBlurIntensity;
-    public static ConfigEntry<bool> ConcussionEnabled;
-    public static ConfigEntry<float> ConcussionDuration;
-    public static ConfigEntry<float> ConcussionRange;
 
     public static ConfigEntry<bool> SuppressionEnabled;
     public static ConfigEntry<float> SuppressionDuration;
@@ -196,8 +192,6 @@ public class Plugin : BaseUnityPlugin
         new EffectsInitBlastControllerPatch().Enable();
         new EffectsWipeDefaultExplosionSystemsPatch().Enable();
         new EffectsEmitGrenadePatch().Enable();
-
-        new GameWorldInitConcussionPatch().Enable();
 
         if (RagdollEnabled.Value && !visceralCombatDetected)
         {
@@ -397,21 +391,6 @@ public class Plugin : BaseUnityPlugin
             "Scales the intensity of the scope depth of field effect.",
             new AcceptableValueRange<float>(0, 5f),
             new ConfigurationManagerAttributes { Order = 16 }
-        ));
-        ConcussionEnabled = Config.Bind(battleAmbience, "Enable Concussion FX", true, new ConfigDescription(
-            "Toggles concussion screen effects.",
-            null,
-            new ConfigurationManagerAttributes { Order = 15 }
-        ));
-        ConcussionDuration = Config.Bind(battleAmbience, "Concussion Duration", 1f, new ConfigDescription(
-            "Scales the duration of concussion effects. Larger numbers will result in longer lasting concussion.",
-            new AcceptableValueRange<float>(0, 10f),
-            new ConfigurationManagerAttributes { Order = 14 }
-        ));
-        ConcussionRange = Config.Bind(battleAmbience, "Concussion Range", 1f, new ConfigDescription(
-            "Scales the range of concussion effects. Larger numbers will cause concussion from further away.",
-            new AcceptableValueRange<float>(0, 10f),
-            new ConfigurationManagerAttributes { Order = 13 }
         ));
         SuppressionEnabled = Config.Bind(battleAmbience, "Enable Suppression FX", true, new ConfigDescription(
             "Toggles suppression screen effects.",

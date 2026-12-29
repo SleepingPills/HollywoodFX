@@ -1,6 +1,4 @@
-﻿using Comfort.Common;
-using HollywoodFX.Particles;
-using HollywoodFX.Render;
+﻿using HollywoodFX.Particles;
 using Systems.Effects;
 using UnityEngine;
 
@@ -24,8 +22,6 @@ public class BlastController : MonoBehaviour
         _smallBoomBlastPool = new BlastPool<Blast>(eftEffects, dynamicPrefab, BuildSmallExplosion, 15, 20f);
         _flashbangBlastPool = new BlastPool<Blast>(eftEffects, dynamicPrefab, BuildFlashbang, 15, 10f);
         // _bulletBlastPool = new BlastPool<Blast>(eftEffects, bulletPrefab, BuildBullet, 15, 2.5f);
-        
-        Plugin.Log.LogInfo("Creating concussion handling");
     }
 
     private void Update()
@@ -178,11 +174,5 @@ public class BlastController : MonoBehaviour
         {
             _bigBoomBlastPool.Emit(position, normal);
         }
-
-        if (!Plugin.ConcussionEnabled.Value || Singleton<PostProcessing>.Instance == null)
-            return;
-
-        var duration = 4f * Plugin.ConcussionDuration.Value;
-        Singleton<PostProcessing>.Instance.Concussion.Apply(position, duration, 12f * Plugin.ConcussionRange.Value, duration);
     }
 }
