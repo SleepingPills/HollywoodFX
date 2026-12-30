@@ -89,6 +89,7 @@ public class Plugin : BasePlugin
     public static ConfigEntry<float> MiscShellSize;
     public static ConfigEntry<float> MiscShellVelocity;
     public static ConfigEntry<bool> MiscShellPhysicsEnabled;
+    public static ConfigEntry<int> MiscShellLimit;
 
     public static ConfigEntry<float> MipBias;
 
@@ -100,6 +101,9 @@ public class Plugin : BasePlugin
 
     private static MichelinManPatch _michelinManPatch;
     private static bool _ragdollPatchesEnabled;
+
+    // The setting as it was when the patches were enabled, changes need a restart
+    internal static bool ShellSimulationEnabled { get; private set; }
 
     public override void Load()
     {
@@ -155,13 +159,16 @@ public class Plugin : BasePlugin
         new EffectsAwakePostfixPatch().Enable();
         new EffectsCommutatorPlayHitEffectPrefixPatch().Enable();
         new TextureDecalsPainterVisCheckPatch().Enable();
-        new AmmoPoolObjectAutoDestroyPostfixPatch().Enable();
-        new AmmoPoolObjectAutoDestroyUnderbarrelPostfixPatch().Enable();
-        new AmmoPoolObjectAutoDestroyJamPatch().Enable();
-        new AmmoPoolObjectAutoDestroyMisfirePatch().Enable();
 
-        if (MiscShellPhysicsEnabled.Value)
-            new ShellOnBouncePrefixPatch().Enable();
+        ShellSimulationEnabled = MiscShellPhysicsEnabled.Value;
+
+        if (ShellSimulationEnabled)
+        {
+            new AmmoPoolObjectEnablePhysicsPrefixPatch().Enable();
+            new AmmoPoolObjectUpdatePrefixPatch().Enable();
+            new GameWorldDisposeShellsPrefixPatch().Enable();
+            new PhysicsSimulationUpdatePostfixPatch().Enable();
+        }
 
         if (MuzzleEffectsEnabled.Value)
         {
@@ -556,31 +563,34 @@ public class Plugin : BasePlugin
         ));
 
         MiscShellLifetime = Config.Bind(misc, "Spent Shells Lifetime (seconds)", 60f, new ConfigDescription(
-            "How long do spent shells stay on the ground before despawning (game default is 1 second).",
+            "How long do spent shells stay on the ground before despawning. Only applies with Enhanced Shell Physics.",
             new AcceptableValueRange<float>(0f, 3600f),
             new ConfigurationManagerAttributes { Order = 8 }
         ));
 
         MiscShellSize = Config.Bind(misc, "Spent Shells Size", 1.5f, new ConfigDescription(
-            "Adjusts the size of spent shells multiplicatively (2 means 2x the size).",
+            "Adjusts the size of spent shells multiplicatively (2 means 2x the size). Only applies with Enhanced Shell Physics.",
             new AcceptableValueRange<float>(0f, 10f),
             new ConfigurationManagerAttributes { Order = 7 }
         ));
-        MiscShellSize.SettingChanged += (_, _) => EFTHardSettings.Instance.Shells.radius = MiscShellSize.Value / 1000f;
 
         MiscShellVelocity = Config.Bind(misc, "Shell Ejection Velocity", 1.5f, new ConfigDescription(
-            "Adjusts the velocity of the spent shells multiplicatively (2 means 2x the speed).",
+            "Adjusts the velocity of the spent shells multiplicatively (2 means 2x the speed). Only applies with Enhanced Shell Physics.",
             new AcceptableValueRange<float>(0f, 10f),
             new ConfigurationManagerAttributes { Order = 6 }
         ));
-        MiscShellVelocity.SettingChanged += (_, _) => EFTHardSettings.Instance.Shells.velocityMult = MiscShellVelocity.Value;
 
         MiscShellPhysicsEnabled = Config.Bind(misc, "Enhanced Shell Physics (RESTART)", true, new ConfigDescription(
-            "Toggles whether to enhance the spent shell physics, resulting in finer grained simulation of bouncing and rolling.",
+            "Toggles whether spent shells are simulated as real physics objects that tumble, bounce and roll. When toggled off, spent shells are left entirely to the game.",
             null,
             new ConfigurationManagerAttributes { Order = 5, IsAdvanced = true }
         ));
-        MiscShellPhysicsEnabled.SettingChanged += (_, _) => UpdateShellPhysics();
+
+        MiscShellLimit = Config.Bind(misc, "Simulated Shells Limit (RESTART)", 256, new ConfigDescription(
+            "How many spent shells can exist at once with Enhanced Shell Physics. When the limit is reached, the oldest shell disappears.",
+            new AcceptableValueRange<int>(16, 1024),
+            new ConfigurationManagerAttributes { Order = 4, IsAdvanced = true }
+        ));
 
         /*
          * Graphics
@@ -650,36 +660,15 @@ public class Plugin : BasePlugin
 
     /// <summary>
     /// SPT5: EFTHardSettings isn't loaded yet while plugins load, so the overrides are applied when a game world is
-    /// created (<see cref="GameWorldAwakePrefixPatch"/>). Changes made after that go through the SettingChanged handlers.
+    /// created (<see cref="GameWorldAwakePrefixPatch"/>).
     /// </summary>
     internal static void ApplyHardSettings()
     {
         var settings = EFTHardSettings.Instance;
-        settings.Shells.radius = MiscShellSize.Value / 1000f;
-        settings.Shells.velocityMult = MiscShellVelocity.Value;
-        UpdateShellPhysics();
 
         if (_ragdollPatchesEnabled)
             settings.CorpseEnergyToSleep = -1;
 
         ImpactStatic.DecalShift = settings.DECAL_SHIFT;
-    }
-
-    public static void UpdateShellPhysics()
-    {
-        if (MiscShellPhysicsEnabled.Value)
-        {
-            LogDebug("Enabling Enhanced Shell Physics");
-            EFTHardSettings.Instance.Shells.maxCastCount = 100;
-            EFTHardSettings.Instance.Shells.deltaTimeStep = 0.15f;
-            // EFTHardSettings.Instance.Shells.bounceSpeedMult = 1.0f;
-        }
-        else
-        {
-            LogDebug("Disabling Enhanced Shell Physics");
-            EFTHardSettings.Instance.Shells.maxCastCount = 10;
-            EFTHardSettings.Instance.Shells.deltaTimeStep = 0.3f;
-            // EFTHardSettings.Instance.Shells.bounceSpeedMult = 1.0f;
-        }
     }
 }

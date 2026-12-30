@@ -5,6 +5,7 @@ using EFT.CameraControl;
 using HollywoodFX.Gore;
 using HollywoodFX.Helpers;
 using HollywoodFX.Lighting;
+using HollywoodFX.Shells;
 using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
@@ -28,6 +29,10 @@ public class GameWorldAwakePrefixPatch : ModulePatch
 
         // SPT5: the game loads its hard settings after the plugins, so the overrides are applied here instead of in Plugin.Load()
         Plugin.ApplyHardSettings();
+
+        // Ahead of the hideout check, the shooting range ejects shells too
+        if (Plugin.ShellSimulationEnabled)
+            ShellSimulation.Create(__instance);
 
         if (IsHideout) return;
 
