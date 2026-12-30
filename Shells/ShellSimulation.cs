@@ -6,6 +6,7 @@ using EFT.Ballistics;
 using HollywoodFX.Helpers;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
 
 namespace HollywoodFX.Shells;
 
@@ -164,7 +165,14 @@ internal class ShellSimulation
         velocity *= Plugin.MiscShellVelocity.Value;
 
         // The game rotates the shell in local space by torque degrees per 1/100 s
-        var angularVelocity = rotation * (torque * (100f * Mathf.Deg2Rad));
+        var spin = torque * (100f * Mathf.Deg2Rad);
+
+        // At this point the shell's axes are the weapon's: x to the right, y up and z to the muzzle, where the mouth of the case points. The
+        // extractor holds on to the rim on the side of the port, which swings the mouth out to that side.
+        if (Mathf.Abs(force.x) >= ShellTuning.MinSpinForce)
+            spin += Mathf.Sign(force.x) * GetEjectionSpin();
+
+        var angularVelocity = rotation * spin;
 
         slot.Shell = shell;
         slot.EjectedAt = now;
@@ -181,6 +189,18 @@ internal class ShellSimulation
         RegisterBody(index);
 
         return true;
+    }
+
+    // In radians per second, around an axis that leans away from the shell's y axis in a random direction
+    private static Vector3 GetEjectionSpin()
+    {
+        var randomness = Plugin.MiscShellSpinRandomness.Value;
+        var rate = 2f * Mathf.PI * Plugin.MiscShellSpin.Value * (1f + Random.Range(-randomness, randomness));
+        var tilt = Random.Range(0f, randomness * ShellTuning.MaxSpinTilt) * Mathf.Deg2Rad;
+        var direction = Random.Range(0f, 2f * Mathf.PI);
+        var lean = Mathf.Sin(tilt);
+
+        return rate * new Vector3(lean * Mathf.Cos(direction), Mathf.Cos(tilt), lean * Mathf.Sin(direction));
     }
 
     /// <summary>

@@ -23,7 +23,7 @@ namespace HollywoodFX;
 [SuppressMessage("ReSharper", "MemberCanBePrivate.Global")]
 public class Plugin : BasePlugin
 {
-    public const string MajorMinorVersion = "3.0";
+    public const string MajorMinorVersion = "3.1";
     public const string HollywoodFXVersion = $"{MajorMinorVersion}.0";
 
     internal static ManualLogSource LogSource;
@@ -45,14 +45,6 @@ public class Plugin : BasePlugin
     public static ConfigEntry<float> MuzzleEffectSmokeSize;
     public static ConfigEntry<float> MuzzleEffectSmokeEmission;
     public static ConfigEntry<bool> MuzzleLightShadowEnabled;
-
-    public static ConfigEntry<bool> ScopeDofEnabled;
-    public static ConfigEntry<float> ScopeDofIntensity;
-    public static ConfigEntry<float> BattleBlurIntensity;
-
-    public static ConfigEntry<bool> SuppressionEnabled;
-    public static ConfigEntry<float> SuppressionDuration;
-    public static ConfigEntry<float> SuppressionRange;
 
     public static ConfigEntry<float> AmbientSimulationRange;
     public static ConfigEntry<float> AmbientEffectDensity;
@@ -88,6 +80,8 @@ public class Plugin : BasePlugin
     public static ConfigEntry<float> MiscShellLifetime;
     public static ConfigEntry<float> MiscShellSize;
     public static ConfigEntry<float> MiscShellVelocity;
+    public static ConfigEntry<float> MiscShellSpin;
+    public static ConfigEntry<float> MiscShellSpinRandomness;
     public static ConfigEntry<bool> MiscShellPhysicsEnabled;
     public static ConfigEntry<int> MiscShellLimit;
 
@@ -253,19 +247,18 @@ public class Plugin : BasePlugin
 
     private void SetupConfig()
     {
-        const string general = "00. General";
-        const string impacts = "01. Impact Effects";
-        const string explosions = "02. Explosion FX";
-        const string muzzleEffects = "03. Muzzle Blast Effects";
-        const string battleAmbience = "04. Ambient Battle Effects (RESTART)";
-        const string goreEmission = "05. Gore Emission (RESTART)";
-        const string goreSize = "06. Gore Size";
-        const string goreDecals = "07. Gore Decals";
-        const string ragdoll = "08. Ragdoll Effects";
-        const string misc = "09. Miscellaneous Flotsam";
-        const string gfx = "10. Graphics";
-        const string whimsy = "11. Whimsy";
-        const string debug = "12. Debug";
+        const string general = "01. General";
+        const string impacts = "02. Impact Effects";
+        const string explosions = "03. Explosion FX";
+        const string muzzleEffects = "04. Muzzle Blast Effects";
+        const string battleAmbience = "05. Ambient Battle Effects (RESTART)";
+        const string goreEmission = "06. Gore Emission (RESTART)";
+        const string goreSize = "07. Gore Size";
+        const string goreDecals = "08. Gore Decals";
+        const string ragdoll = "09. Ragdoll Effects";
+        const string misc = "10. Miscellaneous Flotsam";
+        const string gfx = "11. Graphics";
+        const string whimsy = "12. Whimsy";
         
         /*
          * General
@@ -377,38 +370,6 @@ public class Plugin : BasePlugin
         /*
          * Battle Ambience
          */
-        ScopeDofEnabled = Config.Bind(battleAmbience, "Enable Scope DoF", false, new ConfigDescription(
-            "Enable the depth of field effect when using magnifying optics.",
-            null,
-            new ConfigurationManagerAttributes { Order = 17 }
-        ));
-        ScopeDofIntensity = Config.Bind(battleAmbience, "Scope DoF Intensity", 1f, new ConfigDescription(
-            "Scales the intensity of the scope depth of field effect.",
-            new AcceptableValueRange<float>(0, 5f),
-            new ConfigurationManagerAttributes { Order = 16 }
-        ));
-        SuppressionEnabled = Config.Bind(battleAmbience, "Enable Suppression FX", true, new ConfigDescription(
-            "Toggles suppression screen effects.",
-            null,
-            new ConfigurationManagerAttributes { Order = 12 }
-        ));
-        SuppressionDuration = Config.Bind(battleAmbience, "Suppression Duration", 1f, new ConfigDescription(
-            "Scales the duration of concussion effects. Larger numbers will result in longer lasting concussion.",
-            new AcceptableValueRange<float>(0, 10f),
-            new ConfigurationManagerAttributes { Order = 11 }
-        ));
-        SuppressionRange = Config.Bind(battleAmbience, "Suppression Range", 1f, new ConfigDescription(
-            "Scales the range of concussion effects. Larger numbers will cause concussion from further away.",
-            new AcceptableValueRange<float>(0, 10f),
-            new ConfigurationManagerAttributes { Order = 10 }
-        ));
-        
-        BattleBlurIntensity = Config.Bind(battleAmbience, "Battle Blur Intensity", 1f, new ConfigDescription(
-            "Scales the intensity of battle blur from concussion and suppression effects.",
-            new AcceptableValueRange<float>(0, 10f),
-            new ConfigurationManagerAttributes { Order = 9 }
-        ));
-
         AmbientSimulationRange = Config.Bind(battleAmbience, "Forced Simulation Range", 25f, new ConfigDescription(
             "Ambient battle effects are simulated in this range around the player, even if not immediately visible. Helps create ambience from bot fights.",
             new AcceptableValueRange<float>(0, 250f),
@@ -568,28 +529,40 @@ public class Plugin : BasePlugin
             new ConfigurationManagerAttributes { Order = 8 }
         ));
 
-        MiscShellSize = Config.Bind(misc, "Spent Shells Size", 1.5f, new ConfigDescription(
+        MiscShellSize = Config.Bind(misc, "Spent Shells Size", 1f, new ConfigDescription(
             "Adjusts the size of spent shells multiplicatively (2 means 2x the size). Only applies with Enhanced Shell Physics.",
             new AcceptableValueRange<float>(0f, 10f),
             new ConfigurationManagerAttributes { Order = 7 }
         ));
 
-        MiscShellVelocity = Config.Bind(misc, "Shell Ejection Velocity", 1.5f, new ConfigDescription(
+        MiscShellVelocity = Config.Bind(misc, "Shell Ejection Velocity", 1f, new ConfigDescription(
             "Adjusts the velocity of the spent shells multiplicatively (2 means 2x the speed). Only applies with Enhanced Shell Physics.",
             new AcceptableValueRange<float>(0f, 10f),
             new ConfigurationManagerAttributes { Order = 6 }
         ));
 
+        MiscShellSpin = Config.Bind(misc, "Shell Ejection Spin (revolutions per second)", 5f, new ConfigDescription(
+            "How fast spent shells spin end over end when they leave the weapon, on top of the game's own rotation. 0 disables the extra spin. Only applies with Enhanced Shell Physics.",
+            new AcceptableValueRange<float>(0f, 20f),
+            new ConfigurationManagerAttributes { Order = 5 }
+        ));
+
+        MiscShellSpinRandomness = Config.Bind(misc, "Shell Ejection Spin Randomness", 0.5f, new ConfigDescription(
+            "How much the extra spin varies from shell to shell, both in speed (0.5 means up to 50% slower or faster) and in direction (higher values make shells spin at more of an angle). Only applies with Enhanced Shell Physics.",
+            new AcceptableValueRange<float>(0f, 1f),
+            new ConfigurationManagerAttributes { Order = 4 }
+        ));
+
         MiscShellPhysicsEnabled = Config.Bind(misc, "Enhanced Shell Physics (RESTART)", true, new ConfigDescription(
             "Toggles whether spent shells are simulated as real physics objects that tumble, bounce and roll. When toggled off, spent shells are left entirely to the game.",
             null,
-            new ConfigurationManagerAttributes { Order = 5, IsAdvanced = true }
+            new ConfigurationManagerAttributes { Order = 3, IsAdvanced = true }
         ));
 
         MiscShellLimit = Config.Bind(misc, "Simulated Shells Limit (RESTART)", 256, new ConfigDescription(
             "How many spent shells can exist at once with Enhanced Shell Physics. When the limit is reached, the oldest shell disappears.",
             new AcceptableValueRange<int>(16, 1024),
-            new ConfigurationManagerAttributes { Order = 4, IsAdvanced = true }
+            new ConfigurationManagerAttributes { Order = 2, IsAdvanced = true }
         ));
 
         /*
@@ -639,16 +612,14 @@ public class Plugin : BasePlugin
             new ConfigurationManagerAttributes { Order = 1 }
         ));
         _peenEnabled.SettingChanged += (_, _) => ErrorPlayerFeedback("Made you look!");
-
-        BindDebugLogging();
     }
 
     private void BindDebugLogging()
     {
-        _loggingEnabled = Config.Bind("12. Debug", "Enable Debug Logging (RESTART)", false, new ConfigDescription(
+        _loggingEnabled = Config.Bind("00. Debug", "Enable Debug Logging (RESTART)", false, new ConfigDescription(
             "Duh. Requires restarting the game to take effect.",
             null,
-            new ConfigurationManagerAttributes { Order = 1 }
+            new ConfigurationManagerAttributes { Order = 1, IsAdvanced = true }
         ));
     }
 

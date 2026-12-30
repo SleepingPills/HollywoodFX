@@ -16,13 +16,18 @@ internal static class ShellTuning
     public const float FlightAngularDamping = 1.5f;
     public const float GroundLinearDamping = 1f;
     public const float GroundAngularDamping = 6f;
-    // Unity's default of 7 rad/s would clamp a tumbling casing
-    public const float MaxAngularVelocity = 100f;
+    // Unity's default of 7 rad/s would clamp a tumbling casing. Leaves room for the highest spin settings plus the game's own rotation.
+    public const float MaxAngularVelocity = 300f;
     // Keeps a shell that spawns inside geometry from being shot out of it
     public const float MaxDepenetrationVelocity = 1f;
     public const CollisionDetectionMode DetectionMode = CollisionDetectionMode.ContinuousSpeculative;
     // The game steps physics itself, once per rendered frame, so there is nothing to interpolate
     public const RigidbodyInterpolation Interpolation = RigidbodyInterpolation.None;
+
+    // Ejection. Shells that aren't thrown out sideways, like the ones dropped from a revolver or a launcher, don't get the extra spin.
+    public const float MinSpinForce = 0.1f;
+    // How far the axis of the extra spin can lean from the weapon's up direction, in degrees at a spin randomness of 1
+    public const float MaxSpinTilt = 40f;
 
     // Collider
     public const float ContactOffset = 0.002f;
