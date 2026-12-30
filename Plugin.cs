@@ -23,7 +23,7 @@ namespace HollywoodFX;
 [SuppressMessage("ReSharper", "MemberCanBePrivate.Global")]
 public class Plugin : BasePlugin
 {
-    public const string MajorMinorVersion = "3.1";
+    public const string MajorMinorVersion = "4.0";
     public const string HollywoodFXVersion = $"{MajorMinorVersion}.0";
 
     internal static ManualLogSource LogSource;
@@ -256,7 +256,7 @@ public class Plugin : BasePlugin
         const string impacts = "02. Impact Effects";
         const string explosions = "03. Explosion FX";
         const string muzzleEffects = "04. Muzzle Blast Effects";
-        const string battleAmbience = "05. Ambient Battle Effects (RESTART)";
+        const string battleAmbience = "05. Battle Ambience Effects (RESTART)";
         const string goreEmission = "06. Gore Emission (RESTART)";
         const string goreSize = "07. Gore Size";
         const string goreDecals = "08. Gore Decals";
@@ -384,19 +384,19 @@ public class Plugin : BasePlugin
             new ConfigurationManagerAttributes { Order = 4, IsAdvanced = true }
         ));
 
-        AmbientEffectDensity = Config.Bind(battleAmbience, "Ambient Effect Emission Rate", 1f, new ConfigDescription(
+        AmbientEffectDensity = Config.Bind(battleAmbience, "Dust Puff Emission Rate", 1f, new ConfigDescription(
             "Adjusts the density of ambient effects. The bigger this number, the denser the smoke, debris, glitter etc...",
             new AcceptableValueRange<float>(0.1f, 5f),
             new ConfigurationManagerAttributes { Order = 3 }
         ));
 
-        AmbientParticleLimit = Config.Bind(battleAmbience, "Ambient Effect Particle Limit", 1f, new ConfigDescription(
+        AmbientParticleLimit = Config.Bind(battleAmbience, "Dust Puff Particle Limit", 1f, new ConfigDescription(
             "Scales the internal limits on the number of active particles. Since there are different limits for different components, this scales everything proportionally.",
             new AcceptableValueRange<float>(0.1f, 5f),
             new ConfigurationManagerAttributes { Order = 2, IsAdvanced = true }
         ));
 
-        AmbientParticleLifetime = Config.Bind(battleAmbience, "Ambient Effect Particle Lifetime", 1f, new ConfigDescription(
+        AmbientParticleLifetime = Config.Bind(battleAmbience, "Dust Puff Particle Lifetime", 1f, new ConfigDescription(
             "Scales the internal lifetime of particles. Since there are different limits for different components, this scales everything proportionally.",
             new AcceptableValueRange<float>(0.1f, 5f),
             new ConfigurationManagerAttributes { Order = 1 }

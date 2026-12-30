@@ -36,6 +36,13 @@ internal class BattleAmbience
             bundle.ScaleLifetime(Plugin.AmbientParticleLifetime.Value);
             bundle.ScaleLimit(Plugin.AmbientParticleLimit.Value);
         }
+        
+        foreach (var bundle in puff.Values)
+        {
+            bundle.ScaleDensity(Plugin.AmbientEffectDensity.Value);
+            bundle.ScaleLifetime(Plugin.AmbientParticleLifetime.Value);
+            bundle.ScaleLimit(Plugin.AmbientParticleLimit.Value);
+        }
 
         _haze = linger["Smoke"];
         _debris = linger["Debris"];
