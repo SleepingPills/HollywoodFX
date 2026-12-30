@@ -36,6 +36,7 @@ public class GameWorldDisposePostfixPatch : ModulePatch
 
         ImpactStatic.Kinetics = new ImpactKinetics();
         ImpactStatic.LocalPlayer = null;
+        Decals.TracerScorchMark = null;
         
         ShotDelegateWrapperPatch.OriginalShotDelegate = null;
         

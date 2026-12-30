@@ -53,7 +53,8 @@ public class Emitter
 
             var system = emitter.ParticleSystem;
             
-            var count = emitter.MinCount == emitter.MaxCount ? emitter.MaxCount : Random.Range(emitter.MinCount, emitter.MaxCount);
+            // The upper bound of the integer range is exclusive
+            var count = emitter.MinCount == emitter.MaxCount ? emitter.MaxCount : Random.Range(emitter.MinCount, emitter.MaxCount + 1);
 
             system.Emit(count);
         }
@@ -96,10 +97,11 @@ public class Emitter
         {
             var main = system.main;
             var lifetime = main.startLifetime;
-            lifetime.constant *= scaling;
+            // No need to scale the plain constant, it is the same field as constantMax
             lifetime.constantMin *= scaling;
             lifetime.constantMax *= scaling;
-            lifetime.curveMultiplier = scaling;
+            lifetime.curveMultiplier *= scaling;
+            main.startLifetime = lifetime;
         }
     }
 

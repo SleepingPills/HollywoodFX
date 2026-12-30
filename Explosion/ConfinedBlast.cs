@@ -32,6 +32,7 @@ public class ConfinedBlast(
         {
             MiscEffects(origin, Vector3.up);
             EmitSplash(origin, Vector3.up);
+            return;
         }
 
         eftEffects.StartCoroutine(Detonate(origin));

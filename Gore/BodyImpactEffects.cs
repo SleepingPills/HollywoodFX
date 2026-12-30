@@ -132,7 +132,7 @@ public class BodyImpactEffects
 
         // Separate timestamp tracking for the local player and others.
         // The objective is to ensure that bots (or coop partners) don't hog the pacing. 
-        ref var timestamp = ref bullet.Info.Player.iPlayer.IsYourPlayer ? ref _timestampLocal : ref _timestampOther;
+        ref var timestamp = ref bullet.IsLocalPlayerShot ? ref _timestampLocal : ref _timestampOther;
 
         // Apply pacing to the heavier effects
         if (Time.unscaledTime >= timestamp)

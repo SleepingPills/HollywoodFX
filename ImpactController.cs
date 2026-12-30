@@ -46,7 +46,8 @@ internal class ImpactController
         if (hitColliderRoot != null && hitColliderRoot == localPlayer.Transform.Original && localPlayer.PointOfView == EPointOfView.FirstPerson)
             return;
 
-        var isBodyShot = kinetics.Material is MaterialType.Body or MaterialType.BodyArmor or MaterialType.Helmet or MaterialType.HelmetRicochet;
+        var isBodyShot = kinetics.Material is MaterialType.Body or MaterialType.BodyArmor or MaterialType.Helmet or MaterialType.GlassVisor
+            or MaterialType.HelmetRicochet;
 
         if (kinetics.IsHitPointVisible)
         {

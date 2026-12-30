@@ -45,12 +45,6 @@ public class EffectsWipeDefaultExplosionSystemsPatch : ModulePatch
     // ReSharper disable once InconsistentNaming
     public static void Prefix(Effects __instance)
     {
-        if (__instance.name.Contains("HFX"))
-        {
-            Plugin.LogDebug($"Skipping EffectsWipeDefaultExplosionSystemsPatch Reentrancy for HFX effects {__instance.name}");
-            return;
-        }
-
         if (GameWorldAwakePrefixPatch.IsHideout)
         {
             Plugin.LogDebug("Skipping EffectsWipeDefaultExplosionSystemsPatch for the Hideout");

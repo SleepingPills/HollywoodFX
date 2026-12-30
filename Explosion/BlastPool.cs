@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Il2CppSystems.Effects;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace HollywoodFX.Explosion;
 
@@ -24,8 +23,8 @@ public class BlastPool<T> : IDisposable where T : IBlast
         for (var i = 0; i < copyCount; i++)
         {
             Plugin.LogDebug($"Instantiating explosion effects prefab {prefab.name} installment {i + 1}");
-            var rootInstance = Object.Instantiate(prefab);
-            var explosion = builder(eftEffects, rootInstance);
+            // The builder instantiates the prefab itself
+            var explosion = builder(eftEffects, prefab);
             _pool.Add(explosion);
         }
     }

@@ -142,6 +142,10 @@ public class Plugin : BasePlugin
         versionConfig = Config.Bind(key, MajorMinorVersion, description);
         versionConfig.Value = MajorMinorVersion;
 
+        // Not in SetupConfig, the version check above can still reset the setting
+        if (_michelinManEnabled.Value)
+            _michelinManPatch.Enable();
+
         // Patches
         new GameWorldDisposePostfixPatch().Enable();
 
@@ -195,7 +199,8 @@ public class Plugin : BasePlugin
             _ragdollPatchesEnabled = true;
         }
 
-        if (GoreEnabled.Value)
+        // Applies the ragdoll kick as well as the gore, each depending on its own setting
+        if (GoreEnabled.Value || RagdollEnabled.Value)
         {
             new PlayerOnDeadPostfixPatch().Enable();
         }
@@ -544,7 +549,7 @@ public class Plugin : BasePlugin
             new ConfigurationManagerAttributes { Order = 6 }
         ));
 
-        MiscShellSpin = Config.Bind(misc, "Shell Ejection Spin (revolutions per second)", 5f, new ConfigDescription(
+        MiscShellSpin = Config.Bind(misc, "Shell Ejection Spin (revolutions per second)", 10f, new ConfigDescription(
             "How fast spent shells spin end over end when they leave the weapon, on top of the game's own rotation. 0 disables the extra spin. Only applies with Enhanced Shell Physics.",
             new AcceptableValueRange<float>(0f, 20f),
             new ConfigurationManagerAttributes { Order = 5 }
@@ -600,9 +605,7 @@ public class Plugin : BasePlugin
             else
                 _michelinManPatch.Disable();
         };
-        if (_michelinManEnabled.Value)
-            _michelinManPatch.Enable();
-        
+
         Config.Bind(whimsy, "JPDARKONE Clause", "", new ConfigDescription(
             "He was so preoccupied with whether he could, he didn't stop to think if he should.",
             null,

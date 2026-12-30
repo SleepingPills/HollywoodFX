@@ -9,7 +9,6 @@ using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
 using Il2CppSystems.Effects;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace HollywoodFX.Patches;
 
@@ -24,12 +23,6 @@ public class EffectsAwakePrefixPatch : ModulePatch
     // ReSharper disable once InconsistentNaming
     public static void Prefix(Effects __instance)
     {
-        if (__instance.name.Contains("HFX"))
-        {
-            Plugin.LogDebug($"Skipping EffectsAwakePrefixPatch Reentrancy for HFX effects {__instance.name}");
-            return;
-        }
-
         if (GameWorldAwakePrefixPatch.IsHideout)
         {
             Plugin.LogDebug("Skipping EffectsAwakePrefixPatch for the Hideout");
@@ -52,10 +45,9 @@ public class EffectsAwakePrefixPatch : ModulePatch
     private static void SetDecalsProps(Effects eftEffects)
     {
         var decalsHfxPrefab = AssetRegistry.AssetBundle.LoadAsset<GameObject>("Assets/HollywoodFX/Particles/Prefabs/HFX Decals.prefab");
-        Plugin.LogDebug("Instantiating Decal Effects Prefab");
-        var decalsHfxInstance = Object.Instantiate(decalsHfxPrefab);
+        // Only serialized fields are read, so the prefab is used as is. An instance would be a second live Effects with its own decal renderer.
         Plugin.LogDebug("Getting Effects Component");
-        var decalsHfxEffects = decalsHfxInstance.GetComponent<Effects>();
+        var decalsHfxEffects = decalsHfxPrefab.GetComponent<Effects>();
 
         if (Plugin.WoundDecalsEnabled.Value)
         {
@@ -68,38 +60,45 @@ public class EffectsAwakePrefixPatch : ModulePatch
         }
 
         if (Plugin.BloodSplatterDecalsEnabled.Value)
-        {
-            var decalRenderer = eftEffects.DeferredDecals;
-
-            if (decalRenderer == null) return;
-
-            var bleedingDecalOrig = decalRenderer._bleedingDecal;
-            var bleedingDecalNew = decalsHfxEffects.DeferredDecals._bleedingDecal;
-
-            if (bleedingDecalOrig == null || bleedingDecalNew == null) return;
-
-            bleedingDecalOrig.DecalMaterial = bleedingDecalNew.DecalMaterial;
-            bleedingDecalOrig.DynamicDecalMaterial = bleedingDecalNew.DynamicDecalMaterial;
-            bleedingDecalOrig.TileSheetRows = bleedingDecalNew.TileSheetRows;
-            bleedingDecalOrig.TileSheetColumns = bleedingDecalNew.TileSheetColumns;
-            bleedingDecalOrig.DecalSize = new Vector2(0.125f, 0.175f) * Plugin.BloodSplatterDecalsSize.Value;
-
-            var splatterDecalOrig = decalRenderer._environmentBlood;
-            var splatterDecalNew = decalsHfxEffects.DeferredDecals._environmentBlood;
-
-            if (splatterDecalOrig == null || splatterDecalNew == null) return;
-
-            splatterDecalOrig.DecalMaterial = splatterDecalNew.DecalMaterial;
-            splatterDecalOrig.DynamicDecalMaterial = splatterDecalNew.DynamicDecalMaterial;
-            splatterDecalOrig.TileSheetRows = splatterDecalNew.TileSheetRows;
-            splatterDecalOrig.TileSheetColumns = splatterDecalNew.TileSheetColumns;
-            splatterDecalOrig.DecalSize = 1.5f * splatterDecalOrig.DecalSize * Plugin.BloodSplatterDecalsSize.Value;
-        }
+            SetBloodSplatterDecals(eftEffects, decalsHfxEffects);
 
         var impactDecals = decalsHfxEffects.DeferredDecals._decals;
         Decals.TracerScorchMark = impactDecals[0];
+        // The game does this when a decal renderer wakes up, which never happens for the prefab
+        Decals.TracerScorchMark.Init();
+        // Nothing in the scene references this material until the first scorch mark is drawn
+        Decals.TracerScorchMark.DecalMaterial.KeepLoaded();
         Plugin.LogDebug($"Extracted decal: {Decals.TracerScorchMark} > {Decals.TracerScorchMark.DecalMaterial.name}");
         Plugin.LogDebug("Decal overrides complete");
+    }
+
+    private static void SetBloodSplatterDecals(Effects eftEffects, Effects decalsHfxEffects)
+    {
+        var decalRenderer = eftEffects.DeferredDecals;
+
+        if (decalRenderer == null) return;
+
+        var bleedingDecalOrig = decalRenderer._bleedingDecal;
+        var bleedingDecalNew = decalsHfxEffects.DeferredDecals._bleedingDecal;
+
+        if (bleedingDecalOrig == null || bleedingDecalNew == null) return;
+
+        bleedingDecalOrig.DecalMaterial = bleedingDecalNew.DecalMaterial;
+        bleedingDecalOrig.DynamicDecalMaterial = bleedingDecalNew.DynamicDecalMaterial;
+        bleedingDecalOrig.TileSheetRows = bleedingDecalNew.TileSheetRows;
+        bleedingDecalOrig.TileSheetColumns = bleedingDecalNew.TileSheetColumns;
+        bleedingDecalOrig.DecalSize = new Vector2(0.125f, 0.175f) * Plugin.BloodSplatterDecalsSize.Value;
+
+        var splatterDecalOrig = decalRenderer._environmentBlood;
+        var splatterDecalNew = decalsHfxEffects.DeferredDecals._environmentBlood;
+
+        if (splatterDecalOrig == null || splatterDecalNew == null) return;
+
+        splatterDecalOrig.DecalMaterial = splatterDecalNew.DecalMaterial;
+        splatterDecalOrig.DynamicDecalMaterial = splatterDecalNew.DynamicDecalMaterial;
+        splatterDecalOrig.TileSheetRows = splatterDecalNew.TileSheetRows;
+        splatterDecalOrig.TileSheetColumns = splatterDecalNew.TileSheetColumns;
+        splatterDecalOrig.DecalSize = 1.5f * splatterDecalOrig.DecalSize * Plugin.BloodSplatterDecalsSize.Value;
     }
 
     private static void SetDecalLimits(Effects effects)
@@ -170,12 +169,6 @@ public class EffectsAwakePostfixPatch : ModulePatch
     // ReSharper disable once InconsistentNaming
     public static void Postfix(Effects __instance)
     {
-        if (__instance.name.Contains("HFX"))
-        {
-            Plugin.LogDebug($"Skipping EffectsAwakePostfixPatch Reentrancy for HFX effects {__instance.name}");
-            return;
-        }
-
         if (GameWorldAwakePrefixPatch.IsHideout)
         {
             Plugin.LogDebug("Skipping EffectsAwakePostfixPatch for the Hideout");

@@ -19,6 +19,10 @@ internal class PlayerOnDeadPostfixPatch : ModulePatch
     // ReSharper disable InconsistentNaming
     public static void Postfix(Player __instance)
     {
+        // The registry and the effects don't exist in the hideout
+        if (GameWorldAwakePrefixPatch.IsHideout)
+            return;
+
         var playerId = PlayerDamageRegistry.GetId(__instance.gameObject.transform);
 
         var playerDamageRegistry = HfxSingleton<PlayerDamageRegistry>.Instance;
@@ -37,10 +41,13 @@ internal class PlayerOnDeadPostfixPatch : ModulePatch
 
         if (Time.fixedTime - damage.FrameTime <= 0.3f)
         {
-            var scaledImpulse = Mathf.Min(5f * GoreController.CalculateImpactImpulse(damage.Impulse, damage.PenetrationPower), 200f);
-            rigidbody.AddForceAtPosition(damage.Direction * scaledImpulse, damage.HitPoint, ForceMode.Impulse);
+            if (Plugin.RagdollEnabled.Value)
+            {
+                var scaledImpulse = Mathf.Min(5f * GoreController.CalculateImpactImpulse(damage.Impulse, damage.PenetrationPower), 200f);
+                rigidbody.AddForceAtPosition(damage.Direction * scaledImpulse, damage.HitPoint, ForceMode.Impulse);
+            }
 
-            if (rigidbody.name.Length >= 11)
+            if (Plugin.GoreEnabled.Value && rigidbody.name.Length >= 11)
             {
                 var nameSubset = MemoryExtensions.AsSpan(rigidbody.name, 10);
 
@@ -62,7 +69,7 @@ internal class PlayerOnDeadPostfixPatch : ModulePatch
                 }
             }
         }
-        else
+        else if (Plugin.GoreEnabled.Value)
         {
             bloodEffects.EmitBleedout(rigidbody, rigidbody.transform.position, damage.HitNormal, Mathf.Min(damage.SizeScale, 1f));
         }

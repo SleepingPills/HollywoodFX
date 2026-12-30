@@ -13,20 +13,20 @@ internal class PlayerPoolObjectRoleModelPostfixPatch : ModulePatch
 {
     private static readonly Dictionary<string, float> DragOverrides = new()
     {
-        { "HumanLCalf", 1.25f },
-        { "HumanRCalf", 1.25f },
-        { "HumanLThigh1", 1.5f },
-        { "HumanRThigh1", 1.5f },
-        { "HumanPelvis", 1.75f },
-        { "HumanSpine2", 1.5f },
-        { "HumanSpine3", 1.25f },
+        { "Base HumanLCalf", 1.25f },
+        { "Base HumanRCalf", 1.25f },
+        { "Base HumanLThigh1", 1.5f },
+        { "Base HumanRThigh1", 1.5f },
+        { "Base HumanPelvis", 1.75f },
+        { "Base HumanSpine2", 1.5f },
+        { "Base HumanSpine3", 1.25f },
     };
 
     private static readonly Dictionary<string, float> MassFactors = new()
     {
-        { "HumanSpine2", 1.25f },
-        { "HumanSpine3", 1.5f },
-        { "HumanHead", 1.5f },
+        { "Base HumanSpine2", 1.25f },
+        { "Base HumanSpine3", 1.5f },
+        { "Base HumanHead", 1.5f },
     };
 
 
@@ -41,13 +41,15 @@ internal class PlayerPoolObjectRoleModelPostfixPatch : ModulePatch
     {
         foreach (var spawner in __instance.RigidbodySpawners)
         {
+            var name = spawner.name;
+
             if (Plugin.DebugLoggingEnabled)
                 Plugin.LogDebug(
-                    $"Adjusting rigidbody spawner: {spawner.name}"
+                    $"Adjusting rigidbody spawner: {name}"
                 );
 
-            var drag = DragOverrides.GetValueOrDefault(spawner.name, 1f);
-            var mass = MassFactors.GetValueOrDefault(spawner.name, 1f);
+            var drag = DragOverrides.GetValueOrDefault(name, 1f);
+            var mass = MassFactors.GetValueOrDefault(name, 1f);
 
             spawner.angularDrag = 0f;
             spawner.drag = drag;
