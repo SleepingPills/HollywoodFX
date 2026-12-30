@@ -115,7 +115,7 @@ public class ConfinedBlast(
         // Don't emit the vertical splash in very confined spaces or directly head on
         if (!(_confinement.Proximity >= 0.4f) || !camDir.Item1.IsSet(CamDir.Angled)) return;
 
-        var adjNormal = Orientation.GetNormOffset(normal, camDir.Item1);
+        var adjNormal = Orientation.GetNormOffset(normal, camDir.Item1, camDir.Item2);
 
         splashGeneric.Emit(origin, adjNormal, 1f);
     }

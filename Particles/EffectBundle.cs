@@ -192,11 +192,11 @@ public class EffectBundle(Emitter[] emitters)
         return new EffectBundle(bundles.SelectMany(b => b.Emitters).ToArray());
     }
 
-    public static Dictionary<string, EffectBundle> LoadPrefab(Effects eftEffects, GameObject prefab, bool dynamicAlpha)
+    public static Dictionary<string, EffectBundle> LoadPrefab(Effects eftEffects, GameObject prefab)
     {
         var effectMap = new Dictionary<string, EffectBundle>();
 
-        foreach (var (name, particleSystems) in ParticleHelpers.LoadEmitterBundles(eftEffects, prefab, dynamicAlpha))
+        foreach (var (name, particleSystems) in ParticleHelpers.LoadEmitterBundles(eftEffects, prefab))
         {
             effectMap[name] = new EffectBundle(particleSystems);
         }

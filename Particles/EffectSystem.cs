@@ -1,5 +1,4 @@
 ﻿using System.Runtime.CompilerServices;
-using EFT.UI;
 using UnityEngine;
 
 namespace HollywoodFX.Particles;

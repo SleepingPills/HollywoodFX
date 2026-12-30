@@ -7,12 +7,6 @@ using Il2CppSystems.Effects;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-namespace System.Runtime.CompilerServices
-{
-    // ReSharper disable once UnusedType.Global
-    internal static class IsExternalInit;
-}
-
 namespace HollywoodFX
 {
     /// <summary>
@@ -28,7 +22,7 @@ namespace HollywoodFX
 
         public ImpactEffects(Effects eftEffects, Dictionary<string, EffectBundle> mainEffects, GameObject tracerPrefab)
         {
-            var tracerEffects = EffectBundle.LoadPrefab(eftEffects, tracerPrefab, false);
+            var tracerEffects = EffectBundle.LoadPrefab(eftEffects, tracerPrefab);
 
             _mainImpacts = DefineMainEffects(mainEffects);
             _tracerImpacts = new TracerImpactEffects(eftEffects, mainEffects, tracerEffects);

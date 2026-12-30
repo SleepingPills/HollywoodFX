@@ -1,93 +1,38 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 using Il2CppSystems.Effects;
 using UnityEngine;
 
 namespace HollywoodFX.Explosion;
 
+// A ring of identical copies. Each emission takes the copy that was used the longest ago.
 public class BlastPool<T> : IDisposable where T : IBlast
 {
-    private  readonly float _lifetime;
+    private readonly T[] _blasts;
+    private int _next;
 
-    private readonly List<T> _pool;
-    private readonly Queue<Emission> _active;
-
-    public BlastPool(Effects eftEffects, GameObject prefab, Func<Effects, GameObject, T> builder, int copyCount, float lifetime)
+    public BlastPool(Effects eftEffects, GameObject prefab, Func<Effects, GameObject, T> builder, int copyCount)
     {
-        _lifetime = lifetime;
-        
-        _pool = [];
-        _active = new Queue<Emission>();
-        
+        _blasts = new T[copyCount];
+
         for (var i = 0; i < copyCount; i++)
         {
             Plugin.LogDebug($"Instantiating explosion effects prefab {prefab.name} installment {i + 1}");
             // The builder instantiates the prefab itself
-            var explosion = builder(eftEffects, prefab);
-            _pool.Add(explosion);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Update()
-    {
-        while (_active.Count > 0)
-        {
-            var emission = _active.Peek();
-    
-            if (Time.time - emission.Timestamp > _lifetime)
-            {
-                _active.Dequeue();
-                _pool.Add(emission.Effect);
-            }
-            else
-            {
-                // The next item is still active, we bail out.
-                break;
-            }
+            _blasts[i] = builder(eftEffects, prefab);
         }
     }
 
     public void Emit(Vector3 position, Vector3 normal)
     {
-        T effect;
-    
-        if (_pool.Count > 0)
-        {
-            var last = _pool.Count - 1;
-            // Pick the last item
-            effect = _pool[last];
-            // Pop the last item
-            _pool.RemoveAt(last);
-        }
-        else
-        {
-            // Steal an active emission
-            var emission = _active.Dequeue();
-            effect = emission.Effect;
-        }
+        var blast = _blasts[_next];
+        _next = (_next + 1) % _blasts.Length;
 
-        effect.Emit(position, normal);
-        
-        _active.Enqueue(new Emission(effect, Time.time));
+        blast.Emit(position, normal);
     }
 
     public void Dispose()
     {
-        foreach (var effect in _pool)
-            (effect as IDisposable)?.Dispose();
-
-        foreach (var emission in _active)
-            (emission.Effect as IDisposable)?.Dispose();
-
-        _pool.Clear();
-        _active.Clear();
-    }
-
-    private struct Emission(T effect, float timestamp)
-    {
-        public readonly T Effect = effect;
-        public readonly float Timestamp = timestamp;
+        foreach (var blast in _blasts)
+            (blast as IDisposable)?.Dispose();
     }
 }

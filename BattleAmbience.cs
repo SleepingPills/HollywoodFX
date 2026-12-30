@@ -27,8 +27,8 @@ internal class BattleAmbience
     public BattleAmbience(Effects eftEffects, GameObject lingerPrefab, GameObject puffPrefab)
     {
         Plugin.LogDebug("Building Battle Ambience Effects");
-        var linger = EffectBundle.LoadPrefab(eftEffects, lingerPrefab, false);
-        var puff = EffectBundle.LoadPrefab(eftEffects, puffPrefab, true);
+        var linger = EffectBundle.LoadPrefab(eftEffects, lingerPrefab);
+        var puff = EffectBundle.LoadPrefab(eftEffects, puffPrefab);
 
         foreach (var bundle in linger.Values)
         {

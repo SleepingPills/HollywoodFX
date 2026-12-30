@@ -36,7 +36,6 @@ public static class ConfigurationTemplates
         Plugin.BloodSplatterDecalsEnabled.Value = false;
         Plugin.MiscDecalsEnabled.Value = false;
         
-        Plugin.MiscShellLifetime.Value = 5f;
         Plugin.MiscShellPhysicsEnabled.Value = false;
     }
     

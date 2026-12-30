@@ -111,6 +111,11 @@ internal class RagdollStartPrefixPatch : ModulePatch
     // SPT5: converted to the game's delegate type once, shared by all ragdolls and kept referenced here. The game calls it every frame.
     private static Il2CppSystem.Func<bool, float, bool> _checkCorpseIsStill;
 
+    // SPT5: every frame the game tries to put each body part in this list to sleep. Our corpses are only ever stopped by the timer below, so
+    // the ragdoll gets an empty list and the loop has nothing to do. This also avoids the NRE the loop runs into when a ragdoll is reactivated
+    // after its rigidbodies were removed. The game only reads the list, so all ragdolls can share it. The pooled player keeps its own.
+    private static Il2CppSystem.Collections.Generic.List<PlayerRigidbodySleepHierarchy> _emptySleepHierarchy;
+
     protected override MethodBase GetTargetMethod()
     {
         return typeof(CorpseRagdoll).GetMethod(nameof(CorpseRagdoll.Start));
@@ -122,31 +127,14 @@ internal class RagdollStartPrefixPatch : ModulePatch
     {
         _checkCorpseIsStill ??= new Func<bool, float, bool>(CheckCorpseIsStill);
         __instance._checkCorpseIsStill = _checkCorpseIsStill;
+
+        _emptySleepHierarchy ??= new Il2CppSystem.Collections.Generic.List<PlayerRigidbodySleepHierarchy>();
+        __instance._rigidbodySleepHierarchy = _emptySleepHierarchy;
     }
 
     private static bool CheckCorpseIsStill(bool sleeping, float timePassed)
     {
         return timePassed >= 15f;
-    }
-}
-
-internal class PlayerRigidbodySleepHierarchyTryPutToSleepPrefixPatch : ModulePatch
-{
-    protected override MethodBase GetTargetMethod()
-    {
-        return typeof(PlayerRigidbodySleepHierarchy).GetMethod(nameof(PlayerRigidbodySleepHierarchy.TryPutToSleep));
-    }
-
-    [PatchPrefix]
-    // ReSharper disable InconsistentNaming
-    public static bool Prefix(PlayerRigidbodySleepHierarchy __instance, ref bool __result)
-    {
-        // There's a NRE triggered in CanSleep sometimes when a dead body ragdoll is reactivated and the game tries to put it to sleep again.
-        if (__instance.RigidbodySpawner._rigidbody != null) return true;
-
-        __result = true;
-        __instance.MustBeSleeping = true;
-        return false;
     }
 }
 

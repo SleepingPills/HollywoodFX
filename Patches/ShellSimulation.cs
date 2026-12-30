@@ -18,11 +18,11 @@ public class AmmoPoolObjectEnablePhysicsPrefixPatch : ModulePatch
 
     [PatchPrefix]
     // ReSharper disable once InconsistentNaming
-    private static bool Prefix(AmmoPoolObject __instance, Vector3 force, Vector3 torque, Vector3 parentForce, Vector3 weaponForward)
+    private static bool Prefix(AmmoPoolObject __instance, Vector3 force, Vector3 torque, Vector3 parentForce)
     {
         var simulation = HfxSingleton<ShellSimulation>.Instance;
 
-        return simulation == null || !simulation.TryEject(__instance, force, torque, parentForce, weaponForward);
+        return simulation == null || !simulation.TryEject(__instance, force, torque, parentForce);
     }
 }
 
@@ -65,20 +65,5 @@ public class GameWorldDisposeShellsPrefixPatch : ModulePatch
     private static void Prefix(GameWorld __instance)
     {
         ShellSimulation.Dispose(__instance);
-    }
-}
-
-// The game steps physics in this method, once per frame. Runs after it, so that shells which came to rest in this step are seen right away.
-public class PhysicsSimulationUpdatePostfixPatch : ModulePatch
-{
-    protected override MethodBase GetTargetMethod()
-    {
-        return typeof(PhysicsExtensions.Simulation).GetMethod(nameof(PhysicsExtensions.Simulation.Update));
-    }
-
-    [PatchPostfix]
-    private static void Postfix()
-    {
-        ShellSimulation.SettleActive();
     }
 }

@@ -23,18 +23,10 @@ public class BlastController : MonoBehaviour
         // var bulletPrefab = AssetRegistry.AssetBundle.LoadAsset<GameObject>("Assets/HollywoodFX/Particles/Prefabs/HFX Explosion Bullet.prefab");
 
         Plugin.LogDebug("Creating blast pools");
-        _bigBoomBlastPool = new BlastPool<ConfinedBlast>(eftEffects, dynamicPrefab, BuildBigExplosion, 15, 20f);
-        _smallBoomBlastPool = new BlastPool<Blast>(eftEffects, dynamicPrefab, BuildSmallExplosion, 15, 20f);
-        _flashbangBlastPool = new BlastPool<Blast>(eftEffects, dynamicPrefab, BuildFlashbang, 15, 10f);
-        // _bulletBlastPool = new BlastPool<Blast>(eftEffects, bulletPrefab, BuildBullet, 15, 2.5f);
-    }
-
-    private void Update()
-    {
-        _bigBoomBlastPool.Update();
-        _smallBoomBlastPool.Update();
-        _flashbangBlastPool.Update();
-        // _bulletBlastPool.Update();
+        _bigBoomBlastPool = new BlastPool<ConfinedBlast>(eftEffects, dynamicPrefab, BuildBigExplosion, 15);
+        _smallBoomBlastPool = new BlastPool<Blast>(eftEffects, dynamicPrefab, BuildSmallExplosion, 15);
+        _flashbangBlastPool = new BlastPool<Blast>(eftEffects, dynamicPrefab, BuildFlashbang, 15);
+        // _bulletBlastPool = new BlastPool<Blast>(eftEffects, bulletPrefab, BuildBullet, 15);
     }
 
     // SPT5: the pools own native memory (raycast batches). It used to be freed by a finalizer, which isn't safe in IL2CPP.
@@ -51,7 +43,7 @@ public class BlastController : MonoBehaviour
 
     private static ConfinedBlast BuildBigExplosion(Effects eftEffects, GameObject prefab)
     {
-        var mainEffects = EffectBundle.LoadPrefab(eftEffects, prefab, true);
+        var mainEffects = EffectBundle.LoadPrefab(eftEffects, prefab);
 
         EffectBundle[] misc =
         [
@@ -75,7 +67,7 @@ public class BlastController : MonoBehaviour
 
     private static Blast BuildSmallExplosion(Effects eftEffects, GameObject prefab)
     {
-        var mainEffects = EffectBundle.LoadPrefab(eftEffects, prefab, true);
+        var mainEffects = EffectBundle.LoadPrefab(eftEffects, prefab);
 
         EffectBundle[] explosionEffectsUp = [];
 
@@ -94,7 +86,7 @@ public class BlastController : MonoBehaviour
     
     private static Blast BuildFlashbang(Effects eftEffects, GameObject prefab)
     {
-        var mainEffects = EffectBundle.LoadPrefab(eftEffects, prefab, true);
+        var mainEffects = EffectBundle.LoadPrefab(eftEffects, prefab);
 
         EffectBundle[] explosionEffectsUp = [];
 
@@ -112,7 +104,7 @@ public class BlastController : MonoBehaviour
 
     // private static Blast BuildBullet(Effects eftEffects, GameObject prefab)
     // {
-    //     var mainEffects = EffectBundle.LoadPrefab(eftEffects, prefab, true);
+    //     var mainEffects = EffectBundle.LoadPrefab(eftEffects, prefab);
     //
     //     EffectBundle[] explosionEffectsUp = [];
     //

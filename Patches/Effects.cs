@@ -3,7 +3,6 @@ using System.Reflection;
 using HollywoodFX.Decal;
 using HollywoodFX.Helpers;
 using HollywoodFX.Muzzle;
-using HollywoodFX.Muzzle.Patches;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
@@ -182,7 +181,6 @@ public class EffectsAwakePostfixPatch : ModulePatch
             
             if (Plugin.MuzzleEffectsEnabled.Value)
             {
-                HfxSingleton<FirearmsEffectsCache>.Create(new FirearmsEffectsCache());
                 HfxSingleton<MuzzleStatic>.Create(new MuzzleStatic());
                 HfxSingleton<MuzzleEffects>.Create(new MuzzleEffects(__instance, true));
                 HfxSingleton<LocalPlayerMuzzleEffects>.Create(new LocalPlayerMuzzleEffects(__instance));

@@ -3,9 +3,8 @@ using EFT;
 using HollywoodFX.Decal;
 using HollywoodFX.Gore;
 using HollywoodFX.Helpers;
-using HollywoodFX.Lighting;
 using HollywoodFX.Muzzle;
-using HollywoodFX.Muzzle.Patches;
+using HollywoodFX.Particles;
 using SPTushonka.Reflection.Patching;
 
 namespace HollywoodFX.Patches;
@@ -27,11 +26,10 @@ public class GameWorldDisposePostfixPatch : ModulePatch
         HfxSingleton<ImpactController>.Release(HfxSingleton<ImpactController>.Instance);
         HfxSingleton<BodyImpactEffects>.Release(HfxSingleton<BodyImpactEffects>.Instance);
         HfxSingleton<PlayerDamageRegistry>.Release(HfxSingleton<PlayerDamageRegistry>.Instance);
-        HfxSingleton<MaterialRegistry>.Release(HfxSingleton<MaterialRegistry>.Instance);
+        HfxSingleton<EffectTextures>.Release(HfxSingleton<EffectTextures>.Instance);
         
         HfxSingleton<LocalPlayerMuzzleEffects>.Release(HfxSingleton<LocalPlayerMuzzleEffects>.Instance);
         HfxSingleton<MuzzleEffects>.Release(HfxSingleton<MuzzleEffects>.Instance);
-        HfxSingleton<FirearmsEffectsCache>.Release(HfxSingleton<FirearmsEffectsCache>.Instance);
         HfxSingleton<MuzzleStatic>.Release(HfxSingleton<MuzzleStatic>.Instance);
 
         ImpactStatic.Kinetics = new ImpactKinetics();
@@ -39,6 +37,7 @@ public class GameWorldDisposePostfixPatch : ModulePatch
         Decals.TracerScorchMark = null;
         
         ShotDelegateWrapperPatch.OriginalShotDelegate = null;
+        TextureDecalsPainterVisCheckPatch.ClearCache();
         
         Plugin.LogDebug("Disposing complete.");
     }

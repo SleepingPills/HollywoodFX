@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using DeferredDecals;
 using EFT.Ballistics;
 using EFT.InventoryLogic;
 using HollywoodFX.Decal;

@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using HollywoodFX.Helpers;
-using HollywoodFX.Lighting;
 using Il2CppSystems.Effects;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -10,7 +9,7 @@ namespace HollywoodFX.Particles;
 
 public static class ParticleHelpers
 {
-    public static IEnumerable<(string, Emitter[])> LoadEmitterBundles(Effects eftEffects, GameObject prefab, bool dynamicAlpha)
+    public static IEnumerable<(string, Emitter[])> LoadEmitterBundles(Effects eftEffects, GameObject prefab)
     {
         Plugin.LogDebug($"Instantiating Effects Prefab {prefab.name}");
         var rootInstance = Object.Instantiate(prefab);
@@ -27,7 +26,7 @@ public static class ParticleHelpers
                 child.parent = eftEffects.transform;
                 effects.Add(new Emitter(particleSystem));
                 
-                HfxSingleton<MaterialRegistry>.Instance.Register(particleSystem, dynamicAlpha);
+                HfxSingleton<EffectTextures>.Instance.Register(particleSystem);
             }
 
             yield return new(groupName, effects.ToArray());

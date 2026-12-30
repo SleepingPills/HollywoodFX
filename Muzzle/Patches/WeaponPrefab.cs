@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Reflection;
+﻿using System.Reflection;
 using EFT;
 using EFT.InventoryLogic;
 using HollywoodFX.Helpers;
@@ -7,10 +6,6 @@ using HollywoodFX.Patches;
 using SPTushonka.Reflection.Patching;
 
 namespace HollywoodFX.Muzzle.Patches;
-
-
-// SPT5: keyed by the raw 64 bit entity id. In Unity 6 GetInstanceID() only returns its lower half.
-internal class FirearmsEffectsCache : Dictionary<ulong, MuzzleManager>;
 
 internal class WeaponPrefabInitHotObjectsPostfixPatch : ModulePatch
 {
@@ -26,9 +21,7 @@ internal class WeaponPrefabInitHotObjectsPostfixPatch : ModulePatch
         if (GameWorldAwakePrefixPatch.IsHideout)
             return;
         
-        var cache = HfxSingleton<FirearmsEffectsCache>.Instance;
-        
-        if (cache is null || HfxSingleton<MuzzleStatic>.Instance is null || HfxSingleton<LocalPlayerMuzzleEffects>.Instance is null)
+        if (HfxSingleton<MuzzleStatic>.Instance is null || HfxSingleton<LocalPlayerMuzzleEffects>.Instance is null)
             return;
         
         if (__instance.ObjectInHands is not Firearms weaponManagerClass)
@@ -39,22 +32,15 @@ internal class WeaponPrefabInitHotObjectsPostfixPatch : ModulePatch
         if (player == null)
             return;
 
-        var firearmsEffects = weaponManagerClass.FirearmsEffects;
-        var firearmsEffectsId = firearmsEffects.GetEntityId().m_rawData;
+        var muzzleManager = weaponManagerClass.FirearmsEffects._muzzleManager;
 
-        if (!cache.TryGetValue(firearmsEffectsId, out var muzzleManager))
-        {
-            muzzleManager = firearmsEffects._muzzleManager;
-            
-            if (muzzleManager is null)
-                return;
-            
-            cache[firearmsEffectsId] = muzzleManager;
-        }
-        
-        var muzzleState = HfxSingleton<MuzzleStatic>.Instance.UpdateMuzzleState(muzzleManager, weapon, player);
+        if (muzzleManager is null)
+            return;
 
-        if (!player.IsYourPlayer || muzzleState == null) return;
+        var isLocalPlayer = player.IsYourPlayer;
+        var muzzleState = HfxSingleton<MuzzleStatic>.Instance.UpdateMuzzleState(muzzleManager, weapon, isLocalPlayer);
+
+        if (!isLocalPlayer || muzzleState == null) return;
         
         HfxSingleton<LocalPlayerMuzzleEffects>.Instance.UpdateParents(muzzleState);
     }

@@ -44,32 +44,38 @@ public static class OrientationEnumExtensions
 public static class Orientation
 {
     private const float FrontAngle = 107.5f;
-    private const float FrontAngleInv = 180f - FrontAngle;
 
     private const float AngledAngle = 170.0f;
 
-    private const float AdjustmentAngle = FrontAngleInv;
-
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static Vector3 GetNormOffset(Vector3 normal, CamDir camDir)
+    public static Vector3 GetNormOffset(Vector3 normal, CamDir camDir, float camAngle)
+    {
+        return GetNormOffset(normal, camDir, camAngle, CameraManager.Instance.Camera.transform.forward);
+    }
+
+    // The direction and the angle are the ones GetCamDir returned for this normal
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static Vector3 GetNormOffset(Vector3 normal, CamDir camDir, float camAngle, Vector3 cameraForward)
     {
         if (!camDir.IsSet(CamDir.Front) || !camDir.IsSet(CamDir.Angled)) return normal;
 
-        var camera = CameraManager.Instance.Camera;
-        var backward = -camera.transform.forward;
-        var angle = Vector3.Angle(backward, normal);
-        var adjustment = Mathf.Min(FrontAngleInv - angle, AdjustmentAngle);
+        var adjustment = camAngle - FrontAngle;
 
-        return adjustment <= 1e-3f ? normal : VectorMath.IncreaseAngleBetweenVectors(backward, normal, adjustment);
+        return adjustment <= 1e-3f ? normal : VectorMath.IncreaseAngleBetweenVectors(-cameraForward, normal, adjustment);
     }
 
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ValueTuple<CamDir, float> GetCamDir(Vector3 normal)
     {
-        var forward = CameraManager.Instance.Camera.transform.forward;
-        var camAngle = Vector3.Angle(forward, normal);
-        var camAngleSigned = Vector3.SignedAngle(forward, normal, Vector3.up);
+        return GetCamDir(normal, CameraManager.Instance.Camera.transform.forward);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ValueTuple<CamDir, float> GetCamDir(Vector3 normal, Vector3 cameraForward)
+    {
+        var camAngle = Vector3.Angle(cameraForward, normal);
+        var camAngleSigned = Vector3.SignedAngle(cameraForward, normal, Vector3.up);
 
         var camDir = CamDir.None;
         if (camAngle > FrontAngle)

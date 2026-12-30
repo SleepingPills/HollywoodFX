@@ -65,10 +65,6 @@ internal class ShellSimulation
 
     private PhysicsMaterial _material;
 
-    private readonly float _velocityRotation;
-    // Whether the setting has to be put back
-    private readonly bool _hasEnabledCollisionReuse;
-
     // The engine reuses this object for every callback. Only here to keep the wrapper alive, otherwise each callback would make a new one.
     private Collision _collision;
 
@@ -78,17 +74,13 @@ internal class ShellSimulation
         _slots = new Slot[capacity];
         // The game has more objects than fit in the ring: each type has its own, and retired ones take a frame to go back to their pool
         _shells = new Dictionary<IntPtr, PooledShell>(2 * capacity + 64);
-        _velocityRotation = EFTHardSettings.Instance.Shells.velocityRotation;
 
         CreateCarriers();
 
         // Otherwise the engine makes a new Collision for every callback, and the interop a new wrapper for it. This is a global setting, the
-        // game's own handlers only use the object during the call.
+        // game's own handlers only use the object during the call, so it is left on.
         if (!Physics.reuseCollisionCallbacks)
-        {
             Physics.reuseCollisionCallbacks = true;
-            _hasEnabledCollisionReuse = true;
-        }
     }
 
     public static void Create(GameWorld world)
@@ -120,16 +112,13 @@ internal class ShellSimulation
             simulation.Retire(i);
         }
 
-        if (simulation._hasEnabledCollisionReuse)
-            Physics.reuseCollisionCallbacks = false;
-
         simulation.DestroyCarriers();
     }
 
     /// <summary>
     /// Takes over an ejected shell. Returns false if the game has to simulate it.
     /// </summary>
-    public bool TryEject(AmmoPoolObject pooled, Vector3 force, Vector3 torque, Vector3 parentForce, Vector3 weaponForward)
+    public bool TryEject(AmmoPoolObject pooled, Vector3 force, Vector3 torque, Vector3 parentForce)
     {
         if (!_shells.TryGetValue(pooled.Pointer, out var shell))
         {
@@ -156,11 +145,8 @@ internal class ShellSimulation
 
         shell.Transform.GetPositionAndRotation(out var position, out var rotation);
 
-        // Same as the game's EnablePhysics and ActivatePhysics
+        // Same as the game's EnablePhysics and ActivatePhysics, except for Shells.velocityRotation, which is 0
         var velocity = rotation * force + parentForce;
-
-        if (_velocityRotation > 0f)
-            velocity = Quaternion.AngleAxis(_velocityRotation, weaponForward) * velocity;
 
         velocity *= Plugin.MiscShellVelocity.Value;
 

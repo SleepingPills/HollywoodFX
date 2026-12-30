@@ -31,7 +31,7 @@ public class BodyImpactEffects
         GameObject prefabMain, GameObject prefabSquirts, GameObject prefabBleedouts, GameObject prefabFinishers
     )
     {
-        var effectMap = EffectBundle.LoadPrefab(eftEffects, prefabMain, false);
+        var effectMap = EffectBundle.LoadPrefab(eftEffects, prefabMain);
         
         Plugin.LogDebug("Building blood puffs");
         _puffs =
@@ -54,14 +54,11 @@ public class BodyImpactEffects
         bloodSprays.ScaleDensity(Plugin.BloodSprayEmission.Value);
         _sprays = new EffectSystem(directional: [new DirectionalEffect(bloodSprays)]);
 
-        _squirts = eftEffects.gameObject.AddComponent<RigidbodyEffects>();
-        _squirts.Setup(eftEffects, prefabSquirts, 10, 2f, Plugin.BloodSquirtEmission.Value);
+        _squirts = new RigidbodyEffects(eftEffects, prefabSquirts, 10, 2f, Plugin.BloodSquirtEmission.Value);
 
-        _bleedouts = eftEffects.gameObject.AddComponent<RigidbodyEffects>();
-        _bleedouts.Setup(eftEffects, prefabBleedouts, 10, 10f, Plugin.BloodBleedoutEmission.Value);
+        _bleedouts = new RigidbodyEffects(eftEffects, prefabBleedouts, 10, 10f, Plugin.BloodBleedoutEmission.Value);
 
-        _finishers = eftEffects.gameObject.AddComponent<RigidbodyEffects>();
-        _finishers.Setup(eftEffects, prefabFinishers, 15, 3.5f, Plugin.BloodFinisherEmission.Value);
+        _finishers = new RigidbodyEffects(eftEffects, prefabFinishers, 15, 3.5f, Plugin.BloodFinisherEmission.Value);
 
         // Note: duplicated from ImpactEffects
         var puffFront = EffectBundle.Merge(impactEffects["Puff_Front"], impactEffects["Puff_Front_Dusty"]);
@@ -149,8 +146,8 @@ public class BodyImpactEffects
                     var normal = kinetics.Normal - bullet.Info.Direction;
                     normal.Normalize();
                 
-                    var (camDir, _) = Orientation.GetCamDir(normal);
-                    var normalOffset = Orientation.GetNormOffset(normal, camDir);
+                    var (camDir, camAngle) = Orientation.GetCamDir(normal);
+                    var normalOffset = Orientation.GetNormOffset(normal, camDir, camAngle);
                 
                     _squirts.Emit(rigidbody, kinetics.Position, normalOffset, sizeScaleKinetics * Plugin.BloodSquirtSize.Value);
                     
@@ -177,6 +174,16 @@ public class BodyImpactEffects
                 effect.Emit(kinetics, Plugin.EffectSize.Value);
             }
         }
+    }
+
+    /// <summary>
+    /// Called every frame.
+    /// </summary>
+    public void ReclaimFinished(float time)
+    {
+        _squirts.ReclaimFinished(time);
+        _bleedouts.ReclaimFinished(time);
+        _finishers.ReclaimFinished(time);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

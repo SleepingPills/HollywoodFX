@@ -6,19 +6,26 @@ using EFT.Interactive;
 using HollywoodFX.Helpers;
 using HollywoodFX.Particles;
 using Il2CppSystems.Effects;
+using SPTushonka.Reflection.Il2Cpp;
 using UnityEngine;
 
 namespace HollywoodFX.Gore;
 
 public class GoreController
 {
+    // Null if gore was disabled when the raid was loaded
     private readonly BodyImpactEffects _bodyImpactEffects;
 
-    public GoreController(
-        Effects eftEffects, Dictionary<string, EffectBundle> impactEffects,
-        GameObject prefabMain, GameObject prefabSquirts, GameObject prefabBleedouts, GameObject prefabFinishers
-    )
+    public GoreController(Effects eftEffects, Dictionary<string, EffectBundle> impactEffects)
     {
+        if (!Plugin.GoreEnabled.Value)
+            return;
+
+        var prefabMain = AssetRegistry.AssetBundle.LoadAsset<GameObject>("Assets/HollywoodFX/Particles/Prefabs/HFX Blood Main.prefab");
+        var prefabSquirts = AssetRegistry.AssetBundle.LoadAsset<GameObject>("Assets/HollywoodFX/Particles/Prefabs/HFX Blood Squirts.prefab");
+        var prefabBleedouts = AssetRegistry.AssetBundle.LoadAsset<GameObject>("Assets/HollywoodFX/Particles/Prefabs/HFX Blood Bleedout.prefab");
+        var prefabFinishers = AssetRegistry.AssetBundle.LoadAsset<GameObject>("Assets/HollywoodFX/Particles/Prefabs/HFX Blood Finishers.prefab");
+
         HfxSingleton<BodyImpactEffects>.Create(_bodyImpactEffects = new BodyImpactEffects(
             eftEffects, impactEffects, prefabMain, prefabSquirts, prefabBleedouts, prefabFinishers
         ));
@@ -84,7 +91,7 @@ public class GoreController
             }
         }
 
-        if (Plugin.GoreEnabled.Value)
+        if (_bodyImpactEffects != null && Plugin.GoreEnabled.Value)
         {
             _bodyImpactEffects.Emit(kinetics, rigidbody);
         }

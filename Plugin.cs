@@ -9,8 +9,8 @@ using EFT.Communications;
 using EFT.UI;
 using HollywoodFX.Explosion;
 using HollywoodFX.Helpers;
-using HollywoodFX.Lighting;
 using HollywoodFX.Muzzle.Patches;
+using HollywoodFX.Particles;
 using HollywoodFX.Patches;
 using SPTushonka.Reflection.Patching;
 using UnityEngine;
@@ -94,7 +94,6 @@ public class Plugin : BasePlugin
     private static ConfigEntry<bool> _loggingEnabled;
 
     private static MichelinManPatch _michelinManPatch;
-    private static bool _ragdollPatchesEnabled;
 
     // The setting as it was when the patches were enabled, changes need a restart
     internal static bool ShellSimulationEnabled { get; private set; }
@@ -165,7 +164,12 @@ public class Plugin : BasePlugin
             new AmmoPoolObjectEnablePhysicsPrefixPatch().Enable();
             new AmmoPoolObjectUpdatePrefixPatch().Enable();
             new GameWorldDisposeShellsPrefixPatch().Enable();
-            new PhysicsSimulationUpdatePostfixPatch().Enable();
+        }
+
+        // Settles the shells and takes finished blood effects off the bodies
+        if (ShellSimulationEnabled || GoreEnabled.Value)
+        {
+            new FrameTickPostfixPatch().Enable();
         }
 
         if (MuzzleEffectsEnabled.Value)
@@ -186,7 +190,6 @@ public class Plugin : BasePlugin
 
             new RagdollStartPrefixPatch().Enable();
             new RagdollStartPostfixPatch().Enable();
-            new PlayerRigidbodySleepHierarchyTryPutToSleepPrefixPatch().Enable();
             new RagdollM1PostfixPatch().Enable();
 
             if (RagdollDropWeaponEnabled.Value)
@@ -194,9 +197,6 @@ public class Plugin : BasePlugin
                 new AttachWeaponPostfixPatch().Enable();
                 new LootItemIsRigidBodyDonePrefixPatch().Enable();
             }
-
-            // SPT5: EFTHardSettings.CorpseEnergyToSleep is overridden in ApplyHardSettings
-            _ragdollPatchesEnabled = true;
         }
 
         // Applies the ragdoll kick as well as the gore, each depending on its own setting
@@ -307,19 +307,19 @@ public class Plugin : BasePlugin
         ));
 
         ExplosionDensitySmoke = Config.Bind(explosions, "Smoke Density (CPU HEAVY)", 1f, new ConfigDescription(
-            "Adjusts the density of debris and sparks. Large values may have a performance impact",
+            "Adjusts the density of smoke. Large values may have a performance impact",
             new AcceptableValueRange<float>(0, 10f),
             new ConfigurationManagerAttributes { Order = 4 }
         ));
 
         ExplosionDensitySparks = Config.Bind(explosions, "Sparks Density (CPU HEAVY)", 1f, new ConfigDescription(
-            "Adjusts the density of debris and sparks. Large values may have a performance impact",
+            "Adjusts the density of sparks. Large values may have a performance impact",
             new AcceptableValueRange<float>(0, 10f),
             new ConfigurationManagerAttributes { Order = 3 }
         ));
 
         ExplosionDensityDust = Config.Bind(explosions, "Dust Density (CPU HEAVY)", 1f, new ConfigDescription(
-            "Adjusts the density of debris and sparks. Large values may have a performance impact",
+            "Adjusts the density of dust. Large values may have a performance impact",
             new AcceptableValueRange<float>(0, 10f),
             new ConfigurationManagerAttributes { Order = 2 }
         ));
@@ -531,40 +531,40 @@ public class Plugin : BasePlugin
             new ConfigurationManagerAttributes { Order = 10 }
         ));
 
+        MiscShellPhysicsEnabled = Config.Bind(misc, "Enhanced Shell Physics (RESTART)", true, new ConfigDescription(
+            "Toggles whether spent shells are simulated as real physics objects that tumble, bounce and roll. When toggled off, spent shells are left entirely to the game.",
+            null,
+            new ConfigurationManagerAttributes { Order = 8 }
+        ));
+
         MiscShellLifetime = Config.Bind(misc, "Spent Shells Lifetime (seconds)", 60f, new ConfigDescription(
             "How long do spent shells stay on the ground before despawning. Only applies with Enhanced Shell Physics.",
             new AcceptableValueRange<float>(0f, 3600f),
-            new ConfigurationManagerAttributes { Order = 8 }
+            new ConfigurationManagerAttributes { Order = 7 }
         ));
 
         MiscShellSize = Config.Bind(misc, "Spent Shells Size", 1f, new ConfigDescription(
             "Adjusts the size of spent shells multiplicatively (2 means 2x the size). Only applies with Enhanced Shell Physics.",
             new AcceptableValueRange<float>(0f, 10f),
-            new ConfigurationManagerAttributes { Order = 7 }
+            new ConfigurationManagerAttributes { Order = 6 }
         ));
 
         MiscShellVelocity = Config.Bind(misc, "Shell Ejection Velocity", 1f, new ConfigDescription(
             "Adjusts the velocity of the spent shells multiplicatively (2 means 2x the speed). Only applies with Enhanced Shell Physics.",
             new AcceptableValueRange<float>(0f, 10f),
-            new ConfigurationManagerAttributes { Order = 6 }
+            new ConfigurationManagerAttributes { Order = 5 }
         ));
 
         MiscShellSpin = Config.Bind(misc, "Shell Ejection Spin (revolutions per second)", 10f, new ConfigDescription(
             "How fast spent shells spin end over end when they leave the weapon, on top of the game's own rotation. 0 disables the extra spin. Only applies with Enhanced Shell Physics.",
             new AcceptableValueRange<float>(0f, 20f),
-            new ConfigurationManagerAttributes { Order = 5 }
+            new ConfigurationManagerAttributes { Order = 4 }
         ));
 
         MiscShellSpinRandomness = Config.Bind(misc, "Shell Ejection Spin Randomness", 0.5f, new ConfigDescription(
             "How much the extra spin varies from shell to shell, both in speed (0.5 means up to 50% slower or faster) and in direction (higher values make shells spin at more of an angle). Only applies with Enhanced Shell Physics.",
             new AcceptableValueRange<float>(0f, 1f),
-            new ConfigurationManagerAttributes { Order = 4 }
-        ));
-
-        MiscShellPhysicsEnabled = Config.Bind(misc, "Enhanced Shell Physics (RESTART)", true, new ConfigDescription(
-            "Toggles whether spent shells are simulated as real physics objects that tumble, bounce and roll. When toggled off, spent shells are left entirely to the game.",
-            null,
-            new ConfigurationManagerAttributes { Order = 3, IsAdvanced = true }
+            new ConfigurationManagerAttributes { Order = 3 }
         ));
 
         MiscShellLimit = Config.Bind(misc, "Simulated Shells Limit (RESTART)", 256, new ConfigDescription(
@@ -577,12 +577,12 @@ public class Plugin : BasePlugin
          * Graphics
          */
         MipBias = Config.Bind(gfx, "Effect Quality Bias", 0f, new ConfigDescription(
-            "Positive values force higher quality effect textures at a distance. Numbers above 4 can have *heavy*" +
+            "Positive values force higher quality effect textures at a distance. Numbers above 4 can have *heavy* " +
             "VRAM impact and cause stuttering.",
             new AcceptableValueRange<float>(-1f, 10f),
             new ConfigurationManagerAttributes { Order = 1 }
         ));
-        MipBias.SettingChanged += (_, _) => { HfxSingleton<MaterialRegistry>.Instance?.SetMipBias(MipBias.Value); };
+        MipBias.SettingChanged += (_, _) => { HfxSingleton<EffectTextures>.Instance?.SetMipBias(MipBias.Value); };
 
         /*
          * Whimsy
@@ -636,16 +636,11 @@ public class Plugin : BasePlugin
     }
 
     /// <summary>
-    /// SPT5: EFTHardSettings isn't loaded yet while plugins load, so the overrides are applied when a game world is
+    /// SPT5: EFTHardSettings isn't loaded yet while plugins load, so its values are read when a game world is
     /// created (<see cref="GameWorldAwakePrefixPatch"/>).
     /// </summary>
     internal static void ApplyHardSettings()
     {
-        var settings = EFTHardSettings.Instance;
-
-        if (_ragdollPatchesEnabled)
-            settings.CorpseEnergyToSleep = -1;
-
-        ImpactStatic.DecalShift = settings.DECAL_SHIFT;
+        ImpactStatic.DecalShift = EFTHardSettings.Instance.DECAL_SHIFT;
     }
 }

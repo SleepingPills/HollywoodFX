@@ -1,10 +1,6 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Reflection;
-using EFT;
-using EFT.UI;
 using HollywoodFX.Helpers;
-using HollywoodFX.Lighting;
 using HollywoodFX.Patches;
 using SPTushonka.Reflection.Patching;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;

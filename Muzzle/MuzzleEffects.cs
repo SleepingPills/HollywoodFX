@@ -204,7 +204,7 @@ internal class MuzzleEffects
         var lightComponent = lightPrefab.GetComponent<Light>();
         lightComponent.shadows = Plugin.MuzzleLightShadowEnabled.Value ? LightShadows.Hard : LightShadows.None;
 
-        var effectMap = EffectBundle.LoadPrefab(eftEffects, muzzleBlastsPrefab, true);
+        var effectMap = EffectBundle.LoadPrefab(eftEffects, muzzleBlastsPrefab);
 
         ParticleSystems = [];
 

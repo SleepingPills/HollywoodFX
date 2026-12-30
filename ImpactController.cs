@@ -25,18 +25,14 @@ internal class ImpactController
         var impactsMainPrefab = AssetRegistry.AssetBundle.LoadAsset<GameObject>("Assets/HollywoodFX/Particles/Prefabs/HFX Impacts.prefab");
         var impactsTracerPrefab = AssetRegistry.AssetBundle.LoadAsset<GameObject>("Assets/HollywoodFX/Particles/Prefabs/HFX Impacts Tracer.prefab");
 
-        var impactEffectsMap = EffectBundle.LoadPrefab(eftEffects, impactsMainPrefab, true);
+        var impactEffectsMap = EffectBundle.LoadPrefab(eftEffects, impactsMainPrefab);
         
         _impactEffects = new ImpactEffects(eftEffects, impactEffectsMap, impactsTracerPrefab);
 
-        var bloodMainPrefab = AssetRegistry.AssetBundle.LoadAsset<GameObject>("Assets/HollywoodFX/Particles/Prefabs/HFX Blood Main.prefab");
-        var bloodSquirtsPrefab = AssetRegistry.AssetBundle.LoadAsset<GameObject>("Assets/HollywoodFX/Particles/Prefabs/HFX Blood Squirts.prefab");
-        var bloodBleedoutPrefab = AssetRegistry.AssetBundle.LoadAsset<GameObject>("Assets/HollywoodFX/Particles/Prefabs/HFX Blood Bleedout.prefab");
-        var bloodFinishersPrefab = AssetRegistry.AssetBundle.LoadAsset<GameObject>("Assets/HollywoodFX/Particles/Prefabs/HFX Blood Finishers.prefab");
-
-        _goreController = new GoreController(eftEffects, impactEffectsMap, bloodMainPrefab, bloodSquirtsPrefab, bloodBleedoutPrefab, bloodFinishersPrefab);
+        _goreController = new GoreController(eftEffects, impactEffectsMap);
     }
 
+    // Only call this if ImpactKinetics.Update returned true
     public void Emit(ImpactKinetics kinetics)
     {
         var hitColliderRoot = kinetics.Bullet.HitColliderRoot;
@@ -57,7 +53,6 @@ internal class ImpactController
                 _goreController.Apply(kinetics);
         }
 
-        if (kinetics.IsHitPointVisible || kinetics.DistanceToImpact < Plugin.AmbientSimulationRange.Value)
-            _battleAmbience.Emit(kinetics, isBodyShot ? 0.3f : 0.6f);
+        _battleAmbience.Emit(kinetics, isBodyShot ? 0.3f : 0.6f);
     }
 }

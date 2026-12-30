@@ -1,4 +1,5 @@
-﻿using System.Reflection;
+﻿using System.Collections.Generic;
+using System.Reflection;
 using SPTushonka.Reflection.Patching;
 using UnityEngine;
 // ReSharper disable InconsistentNaming
@@ -12,6 +13,9 @@ namespace HollywoodFX.Patches;
  */
 class TextureDecalsPainterVisCheckPatch : ModulePatch
 {
+    // Whether a shader supports decals, by entity id. Reading the shader name allocates a string every time.
+    private static readonly Dictionary<ulong, bool> DecalShaders = new();
+
     protected override MethodBase GetTargetMethod()
     {
         return typeof(TextureDecalsPainter).GetMethod(nameof(TextureDecalsPainter.IsCorrectRenderer));
@@ -24,8 +28,31 @@ class TextureDecalsPainterVisCheckPatch : ModulePatch
         
         // SPT5: the game's own check now also rejects missing renderers
         __result = objRenderer != null && objRenderer.enabled && objRenderer.gameObject.activeSelf &&
-                   objRenderer.material.shader.name.Contains("_Decal");
+                   HasDecalShader(objRenderer);
         
         return false;
+    }
+
+    // Shaders can get unloaded between raids and their ids reused
+    public static void ClearCache()
+    {
+        DecalShaders.Clear();
+    }
+
+    private static bool HasDecalShader(Renderer renderer)
+    {
+        // The game reads Renderer.material here, which clones it. The painter does that itself before it writes to the material.
+        var material = renderer.sharedMaterial;
+
+        if (material == null)
+            return false;
+
+        var shader = material.shader;
+        var shaderId = shader.GetEntityId().m_rawData;
+
+        if (!DecalShaders.TryGetValue(shaderId, out var isDecalShader))
+            DecalShaders[shaderId] = isDecalShader = shader.name.Contains("_Decal");
+
+        return isDecalShader;
     }
 }

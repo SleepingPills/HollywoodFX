@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using EFT;
 using EFT.InventoryLogic;
 using UnityEngine;
 
@@ -15,12 +14,14 @@ internal class CurrentShot
 
 internal class MuzzleState
 {
+    // SPT5: only here to keep the wrapper alive, otherwise the shot patch would get a new one for its __instance on every shot
+    public MuzzleManager Manager;
     public Transform Fireport;
     public readonly List<MuzzleJet> Jets = [];
     public readonly List<MuzzleFume> Smokes = [];
     public MuzzleSmoke[] Trails;
     public Weapon Weapon;
-    public IPlayer Player;
+    public bool IsLocalPlayer;
     
     public float Time;
     public float TimeSmokeEmitted = 0f;
@@ -32,6 +33,7 @@ internal class MuzzleStatic
     public readonly CurrentShot CurrentShot = new();
     // SPT5: keyed by the raw 64 bit entity id. In Unity 6 GetInstanceID() only returns its lower half.
     private readonly Dictionary<ulong, MuzzleState> _muzzleStates = new();
+    private readonly Il2CppSystem.Collections.Generic.List<Transform> _fireports = new();
 
     public bool TryGetMuzzleState(MuzzleManager manager, out MuzzleState state)
     {
@@ -46,19 +48,9 @@ internal class MuzzleStatic
         CurrentShot.Silenced = silenced;
     }
 
-    public MuzzleState UpdateMuzzleState(MuzzleManager manager, Weapon weapon, IPlayer player)
+    public MuzzleState UpdateMuzzleState(MuzzleManager manager, Weapon weapon, bool isLocalPlayer)
     {
-        // Grab the fireport of the current weapon
-        Transform fireport = null;
-
-        var children = manager.Hierarchy.GetComponentsInChildren<Transform>();
-        for (var i = 0; i < children.Length; i++)
-        {
-            var child = children[i];
-
-            if (child.name == "fireport")
-                fireport = child;
-        }
+        var fireport = FindFireport(manager.Hierarchy);
 
         if (fireport == null)
             return null;
@@ -104,9 +96,10 @@ internal class MuzzleStatic
             candidateAngle = angle;
         }
 
+        state.Manager = manager;
         state.Fireport = fireport;
         state.Weapon = weapon;
-        state.Player = player;
+        state.IsLocalPlayer = isLocalPlayer;
 
         // Update the jets
         state.Jets.Clear();
@@ -131,5 +124,25 @@ internal class MuzzleStatic
         state.Trails = manager._muzzleSmokes;
 
         return state;
+    }
+
+    // The last active fireport in the hierarchy. SPT5: the game does the name search, so only the matches (usually one) cross the interop.
+    private Transform FindFireport(Transform hierarchy)
+    {
+        TransformTools.FindAllTransformsWithName(hierarchy, "fireport", _fireports);
+
+        Transform fireport = null;
+
+        for (var i = _fireports.Count - 1; i >= 0 && fireport == null; i--)
+        {
+            var candidate = _fireports[i];
+
+            if (candidate.gameObject.activeInHierarchy)
+                fireport = candidate;
+        }
+
+        _fireports.Clear();
+
+        return fireport;
     }
 }

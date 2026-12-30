@@ -5,6 +5,7 @@ using EFT.CameraControl;
 using HollywoodFX.Gore;
 using HollywoodFX.Helpers;
 using HollywoodFX.Lighting;
+using HollywoodFX.Particles;
 using HollywoodFX.Shells;
 using SPTushonka.Reflection.Patching;
 using UnityEngine;
@@ -27,7 +28,7 @@ public class GameWorldAwakePrefixPatch : ModulePatch
         IsHideout = __instance is HideoutGameWorld;
         Plugin.LogDebug($"Game world hideout flag: {IsHideout}");
 
-        // SPT5: the game loads its hard settings after the plugins, so the overrides are applied here instead of in Plugin.Load()
+        // SPT5: the game loads its hard settings after the plugins, so its values are read here instead of in Plugin.Load()
         Plugin.ApplyHardSettings();
 
         // Ahead of the hideout check, the shooting range ejects shells too
@@ -36,7 +37,7 @@ public class GameWorldAwakePrefixPatch : ModulePatch
 
         if (IsHideout) return;
 
-        HfxSingleton<MaterialRegistry>.Create(new MaterialRegistry());
+        HfxSingleton<EffectTextures>.Create(new EffectTextures());
         HfxSingleton<PlayerDamageRegistry>.Create(new PlayerDamageRegistry());
     }
 }
@@ -62,17 +63,7 @@ public class GameWorldStartedPostfixPatch : ModulePatch
 
         Plugin.LogDebug($"Location: {locationId}");
 
-        // if (locationId.Contains("factory") || locationId.Contains("laboratory") || locationId.Contains("labyrinth"))
-        // {
-        //     Plugin.LogDebug("Static lighting location detected, applying static lighting");
-        //     StaticMaterialAmbientLighting.AdjustLighting(locationId);
-        // }
-        // else
-        // {
-        //     __instance.gameObject.AddComponent<AmbientLightingController>();
-        // }
-
-        HfxSingleton<MaterialRegistry>.Instance?.SetMipBias(Plugin.MipBias.Value);
+        HfxSingleton<EffectTextures>.Instance?.SetMipBias(Plugin.MipBias.Value);
         Plugin.LogDebug($"Updated mipmap bias to {Plugin.MipBias.Value}");
         
         var cam = CameraManager.Instance.Camera;

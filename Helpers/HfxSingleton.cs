@@ -8,8 +8,6 @@ internal static class HfxSingleton<T> where T : class
 {
     public static T Instance { get; private set; }
 
-    public static bool Instantiated => Instance != null;
-
     public static void Create(T instance)
     {
         Instance = instance;

@@ -50,11 +50,9 @@ public class ShotDelegateWrapperPatch : ModulePatch
 
         bullet.Update(shotResult);
         
-        var hitCollider = bullet.Info.HitCollider;
-
-        if (hitCollider != null && bullet.HitColliderRoot.gameObject.layer == LayersMaskController.PlayerLayer)
+        if (bullet.IsPlayerHit)
         {
-            HfxSingleton<PlayerDamageRegistry>.Instance.RegisterDamage(ImpactStatic.Kinetics.Bullet, hitCollider, bullet.HitColliderRoot);            
+            HfxSingleton<PlayerDamageRegistry>.Instance.RegisterDamage(bullet, bullet.Info.HitCollider, bullet.HitColliderRoot);
         }
         
         OriginalShotDelegate.Invoke(shotResult);
@@ -97,16 +95,17 @@ public class EffectsCommutatorPlayHitEffectPrefixPatch : ModulePatch
         var material = playerHitInfo != null ? playerHitInfo.Material : hitCollider.TypeOfMaterial;
         var normal = info.HitNormal;
         var position = hitPoint + normal * ImpactStatic.DecalShift;
-        var isHitPointVisible = (kinetics.Bullet.IsLocalPlayerShot && info.FragmentIndex == 0) || IsInViewport(hitPoint);
+        var camera = CameraManager.Instance.Camera;
+        var isHitPointVisible = (kinetics.Bullet.IsLocalPlayerShot && info.FragmentIndex == 0) || IsInViewport(camera, hitPoint);
 
-        kinetics.Update(material, position, normal, isHitPointVisible);
-        HfxSingleton<ImpactController>.Instance.Emit(kinetics);
+        if (kinetics.Update(material, position, normal, isHitPointVisible, camera.transform))
+            HfxSingleton<ImpactController>.Instance.Emit(kinetics);
     }
 
     // Same margins as the game
-    private static bool IsInViewport(Vector3 point)
+    private static bool IsInViewport(Camera camera, Vector3 point)
     {
-        var viewportPoint = CameraManager.Instance.Camera.WorldToViewportPoint(point);
+        var viewportPoint = camera.WorldToViewportPoint(point);
 
         return viewportPoint.z > 0f && viewportPoint.x > -0.01f && viewportPoint.x < 1.01f && viewportPoint.y > -0.01f && viewportPoint.y < 1.01f;
     }

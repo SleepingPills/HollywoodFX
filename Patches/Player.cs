@@ -37,7 +37,9 @@ internal class PlayerOnDeadPostfixPatch : ModulePatch
         if (rigidbody == null)
             return;
 
+        // Missing if gore was disabled when the raid was loaded
         var bloodEffects = HfxSingleton<BodyImpactEffects>.Instance;
+        var isGoreEnabled = bloodEffects != null && Plugin.GoreEnabled.Value;
 
         if (Time.fixedTime - damage.FrameTime <= 0.3f)
         {
@@ -47,7 +49,7 @@ internal class PlayerOnDeadPostfixPatch : ModulePatch
                 rigidbody.AddForceAtPosition(damage.Direction * scaledImpulse, damage.HitPoint, ForceMode.Impulse);
             }
 
-            if (Plugin.GoreEnabled.Value && rigidbody.name.Length >= 11)
+            if (isGoreEnabled && rigidbody.name.Length >= 11)
             {
                 var nameSubset = MemoryExtensions.AsSpan(rigidbody.name, 10);
 
@@ -69,7 +71,7 @@ internal class PlayerOnDeadPostfixPatch : ModulePatch
                 }
             }
         }
-        else if (Plugin.GoreEnabled.Value)
+        else if (isGoreEnabled)
         {
             bloodEffects.EmitBleedout(rigidbody, rigidbody.transform.position, damage.HitNormal, Mathf.Min(damage.SizeScale, 1f));
         }

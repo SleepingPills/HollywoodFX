@@ -25,7 +25,7 @@ internal class MuzzleManagerShotPrefixPatch : ModulePatch
         if (!muzzleStatic.TryGetMuzzleState(__instance, out var state))
             return true;
 
-        var result = state.Player.IsYourPlayer
+        var result = state.IsLocalPlayer
             ? HfxSingleton<LocalPlayerMuzzleEffects>.Instance.Emit(muzzleStatic.CurrentShot, state, isVisible, sqrCameraDistance)
             : HfxSingleton<MuzzleEffects>.Instance.Emit(muzzleStatic.CurrentShot, state, isVisible, sqrCameraDistance);
 
