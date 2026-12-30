@@ -259,6 +259,9 @@ public class Plugin : BasePlugin
         const string misc = "10. Miscellaneous Flotsam";
         const string gfx = "11. Graphics";
         const string whimsy = "12. Whimsy";
+
+        // Needs to run here as well in case the config gets reset
+        BindDebugLogging();
         
         /*
          * General
