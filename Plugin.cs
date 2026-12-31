@@ -192,6 +192,10 @@ public class Plugin : BasePlugin
             new RagdollStartPostfixPatch().Enable();
             new RagdollM1PostfixPatch().Enable();
 
+            new ObservedCorpseOnRagdollCreatedPrefixPatch().Enable();
+            new ObservedCorpseApplyNetPacketPrefixPatch().Enable();
+            new ObservedCorpseApplyTransformSyncsPrefixPatch().Enable();
+
             if (RagdollDropWeaponEnabled.Value)
             {
                 new AttachWeaponPostfixPatch().Enable();

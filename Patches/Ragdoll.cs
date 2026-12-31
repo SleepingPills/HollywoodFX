@@ -171,6 +171,76 @@ internal class RagdollStartPostfixPatch : ModulePatch
     }
 }
 
+/*
+ * SPT5: on a Fika client every corpse is an ObservedCorpse. As soon as its ragdoll exists the game stops the simulation (kinematic
+ * rigidbodies, no working cycle) and from then on poses the bones from the host's snapshots, so no force applied here has any effect.
+ * The three patches below keep the ragdoll simulated locally instead, as it was in 4.1. The corpse may come to rest in a different
+ * place than on the host.
+ *
+ * ObservedCorpse is a game class and only Fika's client code creates one, so none of this runs in single player or on a host.
+ */
+internal class ObservedCorpseOnRagdollCreatedPrefixPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod()
+    {
+        return typeof(ObservedCorpse).GetMethod(nameof(ObservedCorpse.OnRagdollCreated));
+    }
+
+    // The original only creates the snapshot interpolator and takes network authority, which is what stops the ragdoll
+    [PatchPrefix]
+    public static bool Prefix()
+    {
+        if (Plugin.DebugLoggingEnabled)
+            Plugin.LogDebug("Observed corpse created, keeping its ragdoll simulated locally");
+
+        return false;
+    }
+}
+
+internal class ObservedCorpseApplyNetPacketPrefixPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod()
+    {
+        return typeof(ObservedCorpse).GetMethod(nameof(ObservedCorpse.ApplyNetPacket));
+    }
+
+    // The host's pose packets would take network authority on the first one. Only corpses that are already network driven get them, see
+    // ObservedCorpseApplyTransformSyncsPrefixPatch.
+    [PatchPrefix]
+    // ReSharper disable InconsistentNaming
+    public static bool Prefix(ObservedCorpse __instance)
+    {
+        return __instance._networkAuthority;
+    }
+}
+
+internal class ObservedCorpseApplyTransformSyncsPrefixPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod()
+    {
+        return typeof(ObservedCorpse).GetMethod(nameof(ObservedCorpse.ApplyTransformSyncs));
+    }
+
+    /*
+     * The game itself only gets here once the corpse is network driven. The one caller that reaches a locally simulated corpse is Fika,
+     * when it spawns a player that was already dead (joining late) and poses the corpse the way the host has it. We weren't around for
+     * that death and have nothing to simulate, so the corpse is handed back to the network the way OnRagdollCreated would have done it.
+     */
+    [PatchPrefix]
+    // ReSharper disable InconsistentNaming
+    public static void Prefix(ObservedCorpse __instance)
+    {
+        if (__instance._networkAuthority)
+            return;
+
+        if (Plugin.DebugLoggingEnabled)
+            Plugin.LogDebug("Observed corpse posed by the host, handing it back to the network");
+
+        __instance.EnsureInterpolator();
+        __instance.BeginNetworkAuthority();
+    }
+}
+
 internal class AttachWeaponPostfixPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
