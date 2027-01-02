@@ -3,6 +3,7 @@ using Comfort.Common;
 using EFT;
 using EFT.Ballistics;
 using EFT.Interactive;
+using HollywoodFX.Gore.Blood;
 using HollywoodFX.Helpers;
 using HollywoodFX.Particles;
 using Il2CppSystems.Effects;
@@ -22,13 +23,14 @@ public class GoreController
             return;
 
         var prefabMain = AssetRegistry.AssetBundle.LoadAsset<GameObject>("Assets/HollywoodFX/Particles/Prefabs/HFX Blood Main.prefab");
-        var prefabSquirts = AssetRegistry.AssetBundle.LoadAsset<GameObject>("Assets/HollywoodFX/Particles/Prefabs/HFX Blood Squirts.prefab");
-        var prefabBleedouts = AssetRegistry.AssetBundle.LoadAsset<GameObject>("Assets/HollywoodFX/Particles/Prefabs/HFX Blood Bleedout.prefab");
-        var prefabFinishers = AssetRegistry.AssetBundle.LoadAsset<GameObject>("Assets/HollywoodFX/Particles/Prefabs/HFX Blood Finishers.prefab");
 
-        HfxSingleton<BodyImpactEffects>.Create(_bodyImpactEffects = new BodyImpactEffects(
-            eftEffects, impactEffects, prefabMain, prefabSquirts, prefabBleedouts, prefabFinishers
-        ));
+        // Still there if the last raid didn't end the usual way
+        HfxSingleton<BloodEffects>.Instance?.Dispose();
+
+        var bloodEffects = new BloodEffects(eftEffects);
+        HfxSingleton<BloodEffects>.Create(bloodEffects);
+
+        HfxSingleton<BodyImpactEffects>.Create(_bodyImpactEffects = new BodyImpactEffects(eftEffects, impactEffects, prefabMain, bloodEffects));
     }
 
     public void Apply(ImpactKinetics kinetics)

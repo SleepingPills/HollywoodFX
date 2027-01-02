@@ -9,11 +9,7 @@ public static class ConfigurationTemplates
         // First reset to the defaults
         SetDefaults(mainConfig);
         
-        // Override the important bits
-        Plugin.BloodSprayEmission.Value = 2f;
-        Plugin.BloodSquirtEmission.Value = 1f;
-        Plugin.BloodFinisherEmission.Value = 1f;
-        Plugin.BloodBleedoutEmission.Value = 2f;
+        // Override the important bit
         Plugin.MiscShellLimit.Value = 1024;
 
         Plugin.MipBias.Value = 10f;
@@ -25,12 +21,13 @@ public static class ConfigurationTemplates
         SetDefaults(mainConfig);
         
         // Override the important bits
+        Plugin.AmbientEffectDensity.Value = 0.35f;
         Plugin.ExplosionDensityDust.Value = 0.5f;
         Plugin.ExplosionDensitySmoke.Value = 0.5f;
         Plugin.ExplosionDensitySparks.Value = 0.5f;
         
-        Plugin.BloodSquirtEmission.Value = 0.3f;
-        Plugin.BloodFinisherEmission.Value = 0.3f;
+        Plugin.BloodQuality.Value = 0.25f;
+        Plugin.BloodShadowsEnabled.Value = false;
         
         Plugin.WoundDecalsEnabled.Value = false;
         Plugin.BloodSplatterDecalsEnabled.Value = false;

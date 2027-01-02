@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using EFT.Ballistics;
+using HollywoodFX.Gore.Blood;
 using HollywoodFX.Particles;
 using Il2CppSystems.Effects;
 using UnityEngine;
@@ -10,14 +11,9 @@ namespace HollywoodFX.Gore;
 public class BodyImpactEffects
 {
     private readonly EffectSystem[] _puffs;
-    private readonly EffectSystem _sprays;
 
-    // Attached to rigidbodies
-    private readonly RigidbodyEffects _squirts;
-
-    // Attached to rigidbodies and played as a final splash in Ragdoll.AmplyImpulse
-    private readonly RigidbodyEffects _finishers;
-    private readonly RigidbodyEffects _bleedouts;
+    // Squirts, finishers and bleedouts, which stay with the rigidbody they come from
+    private readonly BloodEffects _bloodEffects;
 
     private readonly List<EffectSystem> _dustyImpact;
     private readonly EffectSystem _bodyArmorImpact;
@@ -27,10 +23,11 @@ public class BodyImpactEffects
     private float _timestampOther;
 
     public BodyImpactEffects(
-        Effects eftEffects, Dictionary<string, EffectBundle> impactEffects,
-        GameObject prefabMain, GameObject prefabSquirts, GameObject prefabBleedouts, GameObject prefabFinishers
+        Effects eftEffects, Dictionary<string, EffectBundle> impactEffects, GameObject prefabMain, BloodEffects bloodEffects
     )
     {
+        _bloodEffects = bloodEffects;
+
         var effectMap = EffectBundle.LoadPrefab(eftEffects, prefabMain);
         
         Plugin.LogDebug("Building blood puffs");
@@ -50,15 +47,6 @@ public class BodyImpactEffects
         ];
 
         Plugin.LogDebug("Building blood sprays");
-        var bloodSprays = effectMap["Spray_Blood"];
-        bloodSprays.ScaleDensity(Plugin.BloodSprayEmission.Value);
-        _sprays = new EffectSystem(directional: [new DirectionalEffect(bloodSprays)]);
-
-        _squirts = new RigidbodyEffects(eftEffects, prefabSquirts, 10, 2f, Plugin.BloodSquirtEmission.Value);
-
-        _bleedouts = new RigidbodyEffects(eftEffects, prefabBleedouts, 10, 10f, Plugin.BloodBleedoutEmission.Value);
-
-        _finishers = new RigidbodyEffects(eftEffects, prefabFinishers, 15, 3.5f, Plugin.BloodFinisherEmission.Value);
 
         // Note: duplicated from ImpactEffects
         var puffFront = EffectBundle.Merge(impactEffects["Puff_Front"], impactEffects["Puff_Front_Dusty"]);
@@ -140,22 +128,15 @@ public class BodyImpactEffects
                 // Bump the timer
                 timestamp = Time.unscaledTime + 0.5f;
                 
-                // Second roll to decide whether we emit a squirt or a spray
-                if (Random.Range(0f, 1f) < 0.5f && rigidbody.gameObject.layer != LayersMaskController.DeadbodyLayer)
-                {
-                    var normal = kinetics.Normal - bullet.Info.Direction;
-                    normal.Normalize();
+                var normal = kinetics.Normal - bullet.Info.Direction;
+                normal.Normalize();
                 
-                    var (camDir, camAngle) = Orientation.GetCamDir(normal);
-                    var normalOffset = Orientation.GetNormOffset(normal, camDir, camAngle);
+                var (camDir, camAngle) = Orientation.GetCamDir(normal);
+                var normalOffset = Orientation.GetNormOffset(normal, camDir, camAngle);
                 
-                    _squirts.Emit(rigidbody, kinetics.Position, normalOffset, sizeScaleKinetics * Plugin.BloodSquirtSize.Value);
-                    
-                    // Bail out completely if we emitted a squirt
-                    return;
-                }
-
-                _sprays.Emit(kinetics, sizeScaleKinetics * Plugin.BloodSpraySize.Value);
+                _bloodEffects.Emit(
+                    _bloodEffects.BulletWound, rigidbody, kinetics.Position, normalOffset, sizeScaleKinetics * Plugin.BloodSquirtSize.Value
+                );
             }
         }
 
@@ -176,25 +157,15 @@ public class BodyImpactEffects
         }
     }
 
-    /// <summary>
-    /// Called every frame.
-    /// </summary>
-    public void ReclaimFinished(float time)
-    {
-        _squirts.ReclaimFinished(time);
-        _bleedouts.ReclaimFinished(time);
-        _finishers.ReclaimFinished(time);
-    }
-
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void EmitBleedout(Rigidbody rigidbody, Vector3 position, Vector3 normal, float sizeScale)
     {
-        _bleedouts.Emit(rigidbody, position, normal, sizeScale * Plugin.BloodBleedoutSize.Value);
+        _bloodEffects.Emit(_bloodEffects.Bleed, rigidbody, position, normal, sizeScale * Plugin.BloodBleedoutSize.Value);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void EmitFinisher(Rigidbody rigidbody, Vector3 position, Vector3 normal, float sizeScale)
     {
-        _finishers.Emit(rigidbody, position, normal, sizeScale * Plugin.BloodFinisherSize.Value);
+        _bloodEffects.Emit(_bloodEffects.Finisher, rigidbody, position, normal, sizeScale * Plugin.BloodFinisherSize.Value);
     }
 }

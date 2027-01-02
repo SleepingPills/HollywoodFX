@@ -8,6 +8,7 @@ using Comfort.Common;
 using EFT.Communications;
 using EFT.UI;
 using HollywoodFX.Explosion;
+using HollywoodFX.Gore.Blood;
 using HollywoodFX.Helpers;
 using HollywoodFX.Muzzle.Patches;
 using HollywoodFX.Particles;
@@ -53,17 +54,12 @@ public class Plugin : BasePlugin
 
     public static ConfigEntry<bool> GoreEnabled;
     
-    public static ConfigEntry<float> BloodSpraySize;
-    public static ConfigEntry<float> BloodSprayEmission;
-
-    public static ConfigEntry<float> BloodSquirtSize;
-    public static ConfigEntry<float> BloodSquirtEmission;
-
-    public static ConfigEntry<float> BloodBleedoutSize;
-    public static ConfigEntry<float> BloodBleedoutEmission;
+    public static ConfigEntry<float> BloodQuality;
+    public static ConfigEntry<bool> BloodShadowsEnabled;
     
+    public static ConfigEntry<float> BloodSquirtSize;
+    public static ConfigEntry<float> BloodBleedoutSize;
     public static ConfigEntry<float> BloodFinisherSize;
-    public static ConfigEntry<float> BloodFinisherEmission;
 
     public static ConfigEntry<bool> WoundDecalsEnabled;
     public static ConfigEntry<float> WoundDecalsSize;
@@ -97,6 +93,9 @@ public class Plugin : BasePlugin
 
     // The setting as it was when the patches were enabled, changes need a restart
     internal static bool ShellSimulationEnabled { get; private set; }
+
+    // Whether there is per-frame work, decided when the patches were enabled
+    internal static bool FrameTickEnabled { get; private set; }
 
     public override void Load()
     {
@@ -166,8 +165,10 @@ public class Plugin : BasePlugin
             new GameWorldDisposeShellsPrefixPatch().Enable();
         }
 
-        // Settles the shells and takes finished blood effects off the bodies
-        if (ShellSimulationEnabled || GoreEnabled.Value)
+        // Settles the shells and moves the blood in the air
+        FrameTickEnabled = ShellSimulationEnabled || GoreEnabled.Value;
+
+        if (FrameTickEnabled)
         {
             new FrameTickPostfixPatch().Enable();
         }
@@ -415,39 +416,22 @@ public class Plugin : BasePlugin
             new ConfigurationManagerAttributes { Order = 5 }
         ));
 
-        BloodSprayEmission = Config.Bind(goreEmission, "Blood Spray Emission Rate", 0.5f, new ConfigDescription(
-            "Adjusts the quantity of fine blood spray particles. Reduce if you get stutters. Above 1 gets quite CPU heavy.",
-            new AcceptableValueRange<float>(0f, 5f),
-            new ConfigurationManagerAttributes { Order = 3 }
-        ));
-
-        BloodSquirtEmission = Config.Bind(goreEmission, "Squirt Emission Rate", 0.5f, new ConfigDescription(
-            "Adjusts the quantity of the blood squirt particles. Reduce if you get stutters. Above 1 gets quite CPU heavy.",
-            new AcceptableValueRange<float>(0f, 5f),
+        BloodQuality = Config.Bind(goreEmission, "Blood Sheet Quality", 1f, new ConfigDescription(
+            "Scales the number of triangles in the sheets of blood from squirts, finishers and arterial bleeds. 2 means twice as many. Lower values are less GPU intensive. Changes take effect in the next raid.",
+            new AcceptableValueRange<float>(0.25f, 3f),
             new ConfigurationManagerAttributes { Order = 2 }
         ));
 
-        BloodFinisherEmission = Config.Bind(goreEmission, "Finisher Emission Rate", 0.5f, new ConfigDescription(
-            "Adjusts the quantity of particles in finisher effects. Reduce if you get stutters. Above 1 gets quite CPU heavy.",
-            new AcceptableValueRange<float>(0f, 5f),
+        BloodShadowsEnabled = Config.Bind(goreEmission, "Blood Sheet Shadows", true, new ConfigDescription(
+            "Toggles whether blood from squirts, finishers and arterial bleeds casts shadows while it is in the air. Changes take effect immediately.",
+            null,
             new ConfigurationManagerAttributes { Order = 1 }
         ));
-        
-        BloodBleedoutEmission = Config.Bind(goreEmission, "Arterial Bleed Emission Rate", 1f, new ConfigDescription(
-            "Adjusts the quantity of particles in arterial bleed effects. Reduce if you get stutters. Above 2 gets quite CPU heavy.",
-            new AcceptableValueRange<float>(0f, 5f),
-            new ConfigurationManagerAttributes { Order = 0 }
-        ));
+        BloodShadowsEnabled.SettingChanged += (_, _) => { HfxSingleton<BloodEffects>.Instance?.ApplyConfig(); };
 
         /*
          * Gore Size
          */
-        BloodSpraySize = Config.Bind(goreSize, "Spray Size", 1f, new ConfigDescription(
-            "Adjusts the size of fine blood sprays.",
-            new AcceptableValueRange<float>(0f, 5f),
-            new ConfigurationManagerAttributes { Order = 3 }
-        ));
-
         BloodSquirtSize = Config.Bind(goreSize, "Squirt Size", 1f, new ConfigDescription(
             "Adjusts the size of the blood squirts.",
             new AcceptableValueRange<float>(0f, 5f),

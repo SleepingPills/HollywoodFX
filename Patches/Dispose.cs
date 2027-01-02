@@ -2,6 +2,7 @@
 using EFT;
 using HollywoodFX.Decal;
 using HollywoodFX.Gore;
+using HollywoodFX.Gore.Blood;
 using HollywoodFX.Helpers;
 using HollywoodFX.Muzzle;
 using HollywoodFX.Particles;
@@ -25,6 +26,8 @@ public class GameWorldDisposePostfixPatch : ModulePatch
         HfxSingleton<DecalPainter>.Release(HfxSingleton<DecalPainter>.Instance);
         HfxSingleton<ImpactController>.Release(HfxSingleton<ImpactController>.Instance);
         HfxSingleton<BodyImpactEffects>.Release(HfxSingleton<BodyImpactEffects>.Instance);
+        HfxSingleton<BloodEffects>.Instance?.Dispose();
+        HfxSingleton<BloodEffects>.Release(HfxSingleton<BloodEffects>.Instance);
         HfxSingleton<PlayerDamageRegistry>.Release(HfxSingleton<PlayerDamageRegistry>.Instance);
         HfxSingleton<EffectTextures>.Release(HfxSingleton<EffectTextures>.Instance);
         
