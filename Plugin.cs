@@ -432,7 +432,7 @@ public class Plugin : BasePlugin
         /*
          * Gore Size
          */
-        BloodSquirtSize = Config.Bind(goreSize, "Squirt Size", 1.25f, new ConfigDescription(
+        BloodSquirtSize = Config.Bind(goreSize, "Squirt Size", 1.0f, new ConfigDescription(
             "Adjusts the size of the blood squirts.",
             new AcceptableValueRange<float>(0f, 5f),
             new ConfigurationManagerAttributes { Order = 2 }

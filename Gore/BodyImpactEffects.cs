@@ -128,14 +128,8 @@ public class BodyImpactEffects
                 // Bump the timer
                 timestamp = Time.unscaledTime + 0.5f;
                 
-                var normal = kinetics.Normal - bullet.Info.Direction;
-                normal.Normalize();
-                
-                var (camDir, camAngle) = Orientation.GetCamDir(normal);
-                var normalOffset = Orientation.GetNormOffset(normal, camDir, camAngle);
-                
                 _bloodEffects.Emit(
-                    _bloodEffects.BulletWound, rigidbody, kinetics.Position, normalOffset, sizeScaleKinetics * Plugin.BloodSquirtSize.Value
+                    _bloodEffects.BulletWound, rigidbody, kinetics.Position, kinetics.Normal, sizeScaleKinetics * Plugin.BloodSquirtSize.Value
                 );
             }
         }
